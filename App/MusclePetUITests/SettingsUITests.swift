@@ -45,6 +45,25 @@ final class SettingsUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["settingsMidday"].waitForExistence(timeout: 2))
     }
 
+    func testDebugSeed() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-resetData", "-skipReminderPrompt", "-skipOnboarding"]
+        app.launch()
+        let plate = app.buttons["hud"]
+        XCTAssertTrue(plate.waitForExistence(timeout: 15))
+        plate.tap()
+
+        let seed = app.buttons["debugSeed6"]
+        XCTAssertTrue(app.buttons["settingsDone"].waitForExistence(timeout: 5))
+        for _ in 0..<6 where !seed.isHittable { app.swipeUp() }
+        attach(app, "debug-section")
+        seed.tap()
+        app.buttons["settingsDone"].tap()
+
+        XCTAssertTrue(plate.waitForExistence(timeout: 5))
+        XCTAssertEqual(plate.label, "Бобби, дней силы: 6")
+    }
+
     private func attach(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name

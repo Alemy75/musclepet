@@ -18,6 +18,7 @@ struct MusclePetApp: App {
             ProgressStore.deletePersistentStore()
             DebugLaunch.resetSettings()
         }
+        DebugLaunch.applyBeforeStore()
         AppGroup.adoptStandardValues(from: .standard, to: AppGroup.defaults, keys: [SettingsModel.hapticsKey])
         let container: ModelContainer
         let isFallback: Bool
@@ -39,7 +40,7 @@ struct MusclePetApp: App {
             isFallback = true
         }
         let store = ProgressStore(context: container.mainContext, clock: ProgressStore.systemClock(),
-                                  isFallback: isFallback)
+                                  now: ProgressStore.systemNow, isFallback: isFallback)
         DebugLaunch.apply(to: store)
         let analytics = Analytics.makeSink()
         notificationDelegate.onOpen = { kind in analytics.send(.reminderOpened(kind)) }

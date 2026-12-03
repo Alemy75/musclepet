@@ -54,8 +54,17 @@ final class ProgressStore {
 
     /// The clock the app uses in production. `autoupdatingCurrent` follows time-zone changes
     /// while the app stays suspended (a trip abroad), unlike a captured `.current`.
-    static func systemClock() -> DayClock {
-        DayClock(calendar: .autoupdatingCurrent)
+    static func systemClock(config: ProgressConfig = .standard) -> DayClock {
+        DayClock(calendar: .autoupdatingCurrent, boundaryHour: config.boundaryHour)
+    }
+
+    /// "Now" for the app: the real time, moved by the debug menu's offset in DEBUG builds.
+    static func systemNow() -> Date {
+        #if DEBUG
+        DebugTools.now()
+        #else
+        Date()
+        #endif
     }
 
     /// Deletes the on-disk store, in the App Group and the one plans 2–3 left behind
@@ -150,6 +159,7 @@ final class ProgressStore {
         return true
     }
 
+    #if DEBUG
     /// Debug only: `count` strength days in a row, ending the day before yesterday,
     /// each with the goal its history implies. The profile's creation day moves back to the first one.
     func seedStrengthDays(_ count: Int) {
@@ -165,6 +175,13 @@ final class ProgressStore {
         }
         save()
     }
+
+    /// Debug only: the onboarding shows again on the next screen update.
+    func resetOnboardingForDebug() {
+        profileRecord().onboardingDone = false
+        save()
+    }
+    #endif
 
     /// Fixes the goal of `day` the first time the day is touched.
     func ensureDayRecord(for day: DayKey) {

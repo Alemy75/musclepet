@@ -8,7 +8,7 @@ import Observation
 final class SettingsModel {
     nonisolated static let hapticsKey = "hapticsEnabled"
 
-    private let store: ProgressStore
+    let store: ProgressStore
     private let defaults: UserDefaults
     private let reminders: ReminderScheduler?
 

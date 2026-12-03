@@ -62,6 +62,9 @@ struct SettingsView: View {
                             .navigationTitle("Что такое ладонь")
                     }
                 }
+                #if DEBUG
+                DebugSection(store: model.store)
+                #endif
             }
             .navigationTitle("Настройки")
             .navigationBarTitleDisplayMode(.inline)

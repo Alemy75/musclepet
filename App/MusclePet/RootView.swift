@@ -17,6 +17,18 @@ struct RootView: View {
     }
 
     var body: some View {
+        content
+        #if DEBUG
+            // the debug menu can wipe the data or show the onboarding again
+            .onReceive(NotificationCenter.default.publisher(for: DebugTools.onboardingChanged)) { _ in
+                onboardingDone = store.onboardingDone
+                home.onAppear()
+            }
+        #endif
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if onboardingDone {
             HomeView(model: home, reminders: reminders)
         } else {
