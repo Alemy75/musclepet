@@ -143,6 +143,21 @@ struct SettingsModelTests {
         #expect(model.waterGoal == 4)
     }
 
+    @Test func waterGoalChangeReachesTheWidget() {               // final review: the widget kept the old goal
+        let defaults = freshDefaults()
+        let store = ProgressStore.inMemory(clock: DayClock(calendar: calendar("Europe/Berlin")),
+                                           now: { at("2026-12-03 12:00") }, waterDefaults: defaults)
+        store.markShown(.evolved(to: .teen))
+        var refreshed = 0
+        store.didSave = { refreshed += 1 }
+        let model = SettingsModel(store: store, defaults: defaults)
+        model.changeWaterGoal(by: 2)
+        #expect(refreshed > 0)                                    // the widget and reminders follow didSave
+        let days = WidgetState.make(store: store).days
+        #expect(days[0].waterGoal == 8)                           // no glass today yet: today's goal too
+        #expect(days[1].waterGoal == 8)
+    }
+
     @Test func waterGoalHintWhenTodayStarted() {                 // plan 7 Review Focus 3
         let defaults = freshDefaults()
         let store = ProgressStore.inMemory(clock: DayClock(calendar: calendar("Europe/Berlin")),

@@ -133,6 +133,7 @@ final class HomeModel {
             analytics.send(.palmUndone)
             if let index = logged.lastIndex(of: .protein) { logged.remove(at: index) }
         }
+        undoVisible = false                              // a stale "Отменить" must never remove an older entry
         refresh()
     }
 
@@ -156,6 +157,7 @@ final class HomeModel {
             analytics.send(.waterUndone)
             if let index = logged.lastIndex(of: .water) { logged.remove(at: index) }
         }
+        undoVisible = false
         refresh()
     }
 

@@ -123,6 +123,13 @@ final class ProgressStore {
         return result
     }
 
+    /// A setting the data depends on changed (the water goal): the widget and the reminders
+    /// follow it the same way they follow a save.
+    func notifyChanged() {
+        daysCache = [:]
+        didSave?()
+    }
+
     /// The water goal a day gets when it is first touched now (from the settings).
     func waterGoalForNewDay() -> Int {
         newDayTarget(.water)

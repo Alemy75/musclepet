@@ -82,6 +82,7 @@ final class SettingsModel {
         guard new != waterGoal else { return }
         WaterSettings.setGoal(new, defaults: defaults)
         waterGoal = new
+        store.notifyChanged()                                    // the widget shows the new goal at once
         if let today = store.days(for: .water)[store.today], today.goal != new { waterGoalChanged = true }
     }
 

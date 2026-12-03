@@ -213,6 +213,18 @@ struct HomeModelTests {
         #expect(!model.canUndoWater)
     }
 
+    @Test func everyUndoHidesTheButton() {                       // final review: a stale "Отменить" removed breakfast
+        let (model, _) = teenModel()
+        model.addPalm()
+        #expect(model.undoVisible)
+        model.undoPalm()                                         // long press on the palms / VoiceOver action
+        #expect(!model.undoVisible)
+        model.addGlass()
+        #expect(model.undoVisible)
+        model.undoGlass()                                        // long press on the glasses / VoiceOver action
+        #expect(!model.undoVisible)
+    }
+
     @Test func waterNeverCelebrates() {
         let (model, _) = teenModel()
         let mood = model.mood
