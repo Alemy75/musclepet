@@ -18,8 +18,9 @@ const stroke = (w, color = P.line) =>
 // Fingers are round-capped strokes. An outline layer (wider, dark) under a fill
 // layer gives one cohesive silhouette instead of stacked shapes.
 const FINGERS = [[16, 23, 16, 10], [21.5, 23, 21.5, 7.5], [27, 23, 27, 9], [32, 24, 32, 13.5]];
-const THUMB = [15, 31, 8.5, 23.5];
-const PALM_RECT = 'x="12.5" y="19" width="22" height="22" rx="8"';
+// The thumb points straight up, flush with the palm, so the left edge is one straight line.
+const THUMB = [11, 30, 11, 18.5];
+const PALM_RECT = 'x="8.2" y="19" width="26.3" height="22" rx="8"';
 
 function palm(full) {
   const fill = full ? C.palm : C.palmEmpty;
@@ -31,7 +32,7 @@ function palm(full) {
   g += `<rect ${PALM_RECT} fill="${line}"${stroke(3.2, line)}/>`;
   g += `<path d="${lines}" fill="none"${stroke(5.6, fill)}/>`;
   g += `<rect ${PALM_RECT} fill="${fill}"/>`;
-  g += `<path d="M 18.75 12 V 21 M 24.25 10.5 V 21 M 29.5 13 V 21" fill="none"${stroke(1.4, line)} opacity=".6"/>`;
+  g += `<path d="M 13.5 17 V 27 M 18.75 12 V 21 M 24.25 10.5 V 21 M 29.5 13 V 21" fill="none"${stroke(1.4, line)} opacity=".6"/>`;
   g += `<path d="M 17 33 Q 23 36.5 30 31" fill="none"${stroke(1.4, line)} opacity=".35"/>`;
   if (full) g += `<ellipse cx="18" cy="27" rx="2.6" ry="4.5" fill="#fff" opacity=".35"/>`;
   return svg48(g);
