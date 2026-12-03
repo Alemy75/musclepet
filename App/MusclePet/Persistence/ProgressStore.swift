@@ -1,5 +1,6 @@
 import Foundation
 import MusclePetCore
+import OSLog
 import SwiftData
 
 /// Bridges SwiftData storage and the pure rules of `MusclePetCore`.
@@ -12,19 +13,23 @@ final class ProgressStore {
     private let now: () -> Date
     /// Keeps an in-memory container alive for previews and tests.
     private let ownedContainer: ModelContainer?
+    /// True when the real store could not be opened and the app runs on a temporary one:
+    /// nothing logged now survives a relaunch, and the screen must say so.
+    let isFallback: Bool
 
     convenience init(context: ModelContext, engine: ProgressEngine = ProgressEngine(), clock: DayClock,
-                     now: @escaping () -> Date = Date.init) {
-        self.init(context: context, engine: engine, clock: clock, now: now, ownedContainer: nil)
+                     now: @escaping () -> Date = Date.init, isFallback: Bool = false) {
+        self.init(context: context, engine: engine, clock: clock, now: now, ownedContainer: nil, isFallback: isFallback)
     }
 
     private init(context: ModelContext, engine: ProgressEngine, clock: DayClock,
-                 now: @escaping () -> Date, ownedContainer: ModelContainer?) {
+                 now: @escaping () -> Date, ownedContainer: ModelContainer?, isFallback: Bool) {
         self.context = context
         self.engine = engine
         self.clock = clock
         self.now = now
         self.ownedContainer = ownedContainer
+        self.isFallback = isFallback
     }
 
     static func makeContainer(inMemory: Bool) throws -> ModelContainer {
@@ -49,10 +54,10 @@ final class ProgressStore {
         }
     }
 
-    static func inMemory(clock: DayClock, now: @escaping () -> Date) -> ProgressStore {
+    static func inMemory(clock: DayClock, now: @escaping () -> Date, isFallback: Bool = false) -> ProgressStore {
         let container = try! makeContainer(inMemory: true)
         return ProgressStore(context: container.mainContext, engine: ProgressEngine(), clock: clock,
-                             now: now, ownedContainer: container)
+                             now: now, ownedContainer: container, isFallback: isFallback)
     }
 
     var today: DayKey { clock.dayKey(for: now()) }
@@ -139,8 +144,18 @@ final class ProgressStore {
 
     // MARK: Private
 
+    /// The one profile. If several exist, the oldest wins, so the choice never flips.
+    /// A failed read never creates a second profile: a temporary, unsaved one is used instead.
     private func profileRecord() -> PetProfileRecord {
-        if let existing = fetch(FetchDescriptor<PetProfileRecord>()).first { return existing }
+        let oldestFirst = FetchDescriptor<PetProfileRecord>(sortBy: [SortDescriptor(\.createdDayNumber)])
+        let existing: [PetProfileRecord]
+        do {
+            existing = try context.fetch(oldestFirst)
+        } catch {
+            report("profile fetch failed", error)
+            return PetProfileRecord(name: String(localized: "Бобби"), createdDayNumber: today.number)
+        }
+        if let oldest = existing.first { return oldest }
         let record = PetProfileRecord(name: String(localized: "Бобби"), createdDayNumber: today.number)
         context.insert(record)
         save()
@@ -156,10 +171,27 @@ final class ProgressStore {
     }
 
     private func fetch<T>(_ descriptor: FetchDescriptor<T>) -> [T] {
-        (try? context.fetch(descriptor)) ?? []
+        do {
+            return try context.fetch(descriptor)
+        } catch {
+            report("fetch \(T.self) failed", error)
+            return []
+        }
     }
 
     private func save() {
-        try? context.save()
+        do {
+            try context.save()
+        } catch {
+            report("save failed", error)
+        }
     }
+
+    /// Storage errors are never silent: they go to the system log, and stop debug builds.
+    private func report(_ what: String, _ error: Error) {
+        Self.log.error("\(what, privacy: .public): \(String(describing: error), privacy: .public)")
+        assertionFailure("\(what): \(error)")
+    }
+
+    static let log = Logger(subsystem: "app.musclepet.MusclePet", category: "storage")
 }

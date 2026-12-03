@@ -31,6 +31,9 @@ final class HomeModel {
         self.store = store
     }
 
+    /// The saved data could not be opened: what is logged now will not survive a relaunch.
+    var storageProblem: Bool { store.isFallback }
+
     /// Called on appear and on every return to the foreground. "Yesterday" is for a quick
     /// correction, so coming back always starts on today: lunch must never land in yesterday.
     func onAppear() {

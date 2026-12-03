@@ -51,6 +51,22 @@ struct HomeView: View {
     }
 
     private var hud: some View {
+        VStack(spacing: 8) {
+            hudRow
+            if model.storageProblem {
+                Text("Не получилось открыть сохранённые записи. Сейчас ладони не сохранятся.")
+                    .font(.footnote.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Color.ink)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 14))
+                    .padding(.horizontal, 16)
+            }
+        }
+    }
+
+    private var hudRow: some View {
         HStack {
             Image("icon-calendar")
                 .resizable()

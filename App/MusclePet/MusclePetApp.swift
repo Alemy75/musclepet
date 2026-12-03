@@ -11,10 +11,20 @@ struct MusclePetApp: App {
         if ProcessInfo.processInfo.arguments.contains("-resetData") {
             ProgressStore.deletePersistentStore()
         }
-        // Fall back to memory rather than crash if the store cannot be opened.
-        let container = (try? ProgressStore.makeContainer(inMemory: false))
-            ?? (try! ProgressStore.makeContainer(inMemory: true))
-        let store = ProgressStore(context: container.mainContext, clock: ProgressStore.systemClock())
+        let container: ModelContainer
+        let isFallback: Bool
+        do {
+            container = try ProgressStore.makeContainer(inMemory: false)
+            isFallback = false
+        } catch {
+            // Never crash on launch, but never lose data silently either: log it, and the
+            // home screen tells the user that logging won't be saved right now.
+            ProgressStore.log.fault("store failed to open: \(String(describing: error), privacy: .public)")
+            container = try! ProgressStore.makeContainer(inMemory: true)
+            isFallback = true
+        }
+        let store = ProgressStore(context: container.mainContext, clock: ProgressStore.systemClock(),
+                                  isFallback: isFallback)
         self.container = container
         _model = State(initialValue: HomeModel(store: store))
     }

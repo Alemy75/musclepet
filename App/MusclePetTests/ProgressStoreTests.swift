@@ -89,6 +89,27 @@ struct ProgressStoreTests {
         #expect(store.profile().shownEvents == [.evolvedToTeen])
     }
 
+    @Test(arguments: [false, true])
+    func oldestProfileWins(oldestFirst: Bool) {                   // final review #3
+        let clock = TestClock(at("2026-12-03 12:00"))
+        let store = berlinStore(clock)
+        let newer = PetProfileRecord(name: "Новый", createdDayNumber: 20261203)
+        let older = PetProfileRecord(name: "Старый", createdDayNumber: 20261101)
+        for record in oldestFirst ? [older, newer] : [newer, older] { store.context.insert(record) }
+        #expect(store.name == "Старый")
+        #expect(store.profile().createdDay == DayKey(year: 2026, month: 11, day: 1))
+    }
+
+    @Test func fallbackStoreIsVisibleToTheScreen() {               // final review #3
+        let clock = TestClock(at("2026-12-03 12:00"))
+        let store = ProgressStore.inMemory(clock: DayClock(calendar: calendar("Europe/Berlin")), now: { clock.now },
+                                           isFallback: true)
+        let model = HomeModel(store: store)
+        model.onAppear()
+        #expect(model.storageProblem)
+        #expect(!HomeModel(store: berlinStore(clock)).storageProblem)
+    }
+
     @Test func markShownPersistsTheStage() {
         let clock = TestClock(at("2026-12-03 12:00"))
         let store = berlinStore(clock)
