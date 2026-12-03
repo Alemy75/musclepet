@@ -15,22 +15,18 @@ struct EvolutionView: View {
         ZStack {
             Color(red: 1.0, green: 0.914, blue: 0.863).ignoresSafeArea()      // lodge wall #ffe9dc
             if !reduceMotion {
-                RaysView().ignoresSafeArea()
-                ConfettiView().ignoresSafeArea().allowsHitTesting(false)
+                RaysView().ignoresSafeArea().accessibilityHidden(true)
+                ConfettiView().ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
             }
             VStack(spacing: 16) {
-                Spacer(minLength: 12)
-                PetView(stage: moment.from, mood: .happy, trigger: trigger)
-                    .frame(maxWidth: 260, maxHeight: 260)
-                Text(title)
-                    .font(.title.bold())
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(Color.ink)
-                Text("Со следующего дня норма — \(moment.nextGoal) ладони")
-                    .font(.headline)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(Color.ink)
-                Spacer(minLength: 12)
+                // Usual text sizes: the message sits centred. Large text on a small phone: it scrolls,
+                // never squeezes the beaver or cuts the words, and "Ура!" stays in reach below.
+                ViewThatFits(in: .vertical) {
+                    message
+                    ScrollView { message }
+                        .scrollBounceBehavior(.basedOnSize)
+                }
+                .frame(maxHeight: .infinity)
                 Button(action: onDone) {
                     Text("Ура!")
                         .font(.headline)
@@ -45,11 +41,30 @@ struct EvolutionView: View {
             .padding(24)
         }
         .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
         .accessibilityIdentifier("evolution")
         .task {
             try? await Task.sleep(for: .milliseconds(500))
             trigger = PetTrigger(.evolve(to: moment.to))
         }
+    }
+
+    private var message: some View {
+        VStack(spacing: 16) {
+            PetView(stage: moment.from, mood: .happy, trigger: trigger)
+                .frame(width: 240, height: 240)
+            Text(title)
+                .font(.title.bold())
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Color.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Со следующего дня норма — \(moment.nextGoal) ладони")
+                .font(.headline)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Color.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private var title: LocalizedStringKey {

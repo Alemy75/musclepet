@@ -43,10 +43,12 @@ struct HomeView: View {
                     .scaledToFill()
                     .frame(width: geo.size.width, height: geo.size.height)
                     .clipped()
+                    .accessibilityHidden(true)
                 PetView(stage: model.displayStage, mood: model.mood, trigger: model.trigger)
                     .accessibilityLabel(PetDescription.accessibilityLabel(name: model.name, stage: model.displayStage, mood: model.mood))
                     .frame(width: width, height: width)
                     .position(beaverCenter)
+                    .accessibilityHidden(underEvolution)
                 if flightID != nil {
                     Image("icon-palm-full")
                         .resizable()
@@ -62,10 +64,14 @@ struct HomeView: View {
         .ignoresSafeArea()
         .overlay(alignment: .top) {
             hud.onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { hudBottom = $0 }
+                .disabled(underEvolution)
+                .accessibilityHidden(underEvolution)
         }
         .overlay(alignment: .bottom) {
             PalmPanel(model: model)
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { panelTop = $0 }
+                .disabled(underEvolution)
+                .accessibilityHidden(underEvolution)
         }
         .overlay {
             if let moment = shownEvolution {
@@ -109,6 +115,10 @@ struct HomeView: View {
         }
         .onChange(of: model.logCount) { _, count in flyPalm(count) }
     }
+
+    /// Under the evolution screen nothing of the home screen is reachable: hidden from VoiceOver
+    /// and disabled, so no palm can be logged blind.
+    private var underEvolution: Bool { shownEvolution != nil }
 
     /// The logged palm flies from the panel into the beaver, then the beaver eats.
     private func flyPalm(_ id: Int) {
