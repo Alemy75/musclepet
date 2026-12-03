@@ -13,13 +13,17 @@ struct HomeModelTests {
         return (model, store, clock)
     }
 
-    /// Six strength days Nov 1–6 logged straight into the store (no evolution shown).
-    private func withSixStrengthDays(_ store: ProgressStore, _ clock: TestClock) {
-        for day in 1...6 {
-            clock.now = at("2026-11-0\(day) 12:00")
-            log(store, 2)
+    /// Logs the day's whole goal on `count` consecutive days starting at `start` (noon, Berlin).
+    private func logGoalDays(_ store: ProgressStore, _ clock: TestClock, from start: String, count: Int) {
+        let first = at("\(start) 12:00")
+        for i in 0..<count {
+            clock.now = first.addingTimeInterval(Double(i) * 86_400)
+            store.ensureDayRecord(for: store.today)
+            log(store, store.days()[store.today]!.goal)
         }
     }
+
+    // MARK: Logging
 
     @Test func addPalmTodayTriggersEat() {
         let (model, _, _) = model()
@@ -37,35 +41,6 @@ struct HomeModelTests {
         #expect(model.mood == .happy)
     }
 
-    @Test func seventhStrengthDayEvolves() {
-        let clock = TestClock(at("2026-11-01 12:00"))
-        let store = berlinStore(clock)
-        withSixStrengthDays(store, clock)
-        clock.now = at("2026-11-07 12:00")
-        let model = HomeModel(store: store)
-        model.onAppear()
-        #expect(model.displayStage == .baby)
-        model.addPalm()
-        model.addPalm()
-        #expect(model.trigger?.animation == .evolve(to: .teen))
-        #expect(model.displayStage == .teen)
-    }
-
-    @Test func pendingEvolutionPlaysOnAppear() {
-        let clock = TestClock(at("2026-11-01 12:00"))
-        let store = berlinStore(clock)
-        withSixStrengthDays(store, clock)
-        clock.now = at("2026-11-07 12:00")
-        log(store, 2)                                    // the 7th strength day, logged while the screen was away
-        clock.now = at("2026-11-08 09:00")
-        let model = HomeModel(store: store)
-        #expect(model.displayStage == .baby)
-        #expect(store.snapshot().stage == .teen)
-        model.onAppear()
-        #expect(model.trigger?.animation == .evolve(to: .teen))
-        #expect(model.displayStage == .teen)
-    }
-
     @Test func yesterdayLogging() {
         let (model, store, _) = model()
         model.select(.yesterday)
@@ -75,14 +50,7 @@ struct HomeModelTests {
         #expect(model.trigger?.animation == .eat)
     }
 
-    @Test func activationReturnsToToday() {              // final review #2
-        let (model, _, _) = model()
-        model.select(.yesterday)
-        model.onAppear()                                 // back from the background at lunch
-        #expect(model.dayChoice == .today)
-    }
-
-    @Test func capDisablesButton() {                     // Review Focus 4
+    @Test func capDisablesButton() {
         let (model, _, _) = model()
         for _ in 0..<10 { model.addPalm() }
         #expect(model.selectedPalms == 10)
@@ -96,5 +64,124 @@ struct HomeModelTests {
         #expect(model.selectedPalms == 0)
         #expect(!model.undoVisible)
         #expect(!model.canUndo)
+    }
+
+    @Test func activationReturnsToToday() {
+        let (model, _, _) = model()
+        model.select(.yesterday)
+        model.onAppear()
+        #expect(model.dayChoice == .today)
+    }
+
+    @Test func logCountOnlyOnSuccess() {
+        let (model, _, _) = model()
+        model.select(.yesterday)
+        model.select(.today)
+        #expect(model.logCount == 0)
+        model.addPalm()
+        #expect(model.logCount == 1)
+        for _ in 0..<10 { model.addPalm() }
+        #expect(model.logCount == 10)                     // the 11th palm is refused and does not count
+    }
+
+    @Test func firstFrameIsReal() {
+        let store = berlinStore(TestClock(at("2026-12-03 12:00")))
+        let model = HomeModel(store: store)                // no onAppear yet
+        #expect(model.name == "Бобби")
+        #expect(model.selectedGoal == 2)
+    }
+
+    @Test func nextBoundaryIs4am() {
+        let (late, _, _) = model(at: "2026-12-03 23:00")
+        #expect(late.nextDayBoundary() == at("2026-12-04 04:00"))
+        let (night, _, _) = model(at: "2026-12-04 03:00")
+        #expect(night.nextDayBoundary() == at("2026-12-04 04:00"))
+    }
+
+    // MARK: Evolution and the ceiling question
+
+    @Test func goalThenEvolution() {
+        let clock = TestClock(at("2026-11-01 12:00"))
+        let store = berlinStore(clock)
+        logGoalDays(store, clock, from: "2026-11-01", count: 6)
+        clock.now = at("2026-11-07 12:00")
+        let model = HomeModel(store: store)
+        model.onAppear()
+        model.addPalm()
+        model.addPalm()
+        #expect(model.trigger?.animation == .celebrate)
+        #expect(model.evolution == EvolutionMoment(from: .baby, to: .teen, nextGoal: 3))
+        #expect(model.displayStage == .baby)
+        model.finishEvolution()
+        #expect(model.displayStage == .teen)
+        #expect(model.evolution == nil)
+    }
+
+    @Test func backfilledEvolutionOpensDirectly() {              // Review Focus 1
+        let clock = TestClock(at("2026-11-01 12:00"))
+        let store = berlinStore(clock)
+        logGoalDays(store, clock, from: "2026-11-01", count: 7)
+        clock.now = at("2026-11-08 09:00")
+        let model = HomeModel(store: store)
+        model.onAppear()
+        #expect(model.evolution == EvolutionMoment(from: .baby, to: .teen, nextGoal: 3))
+        #expect(model.trigger?.animation != .celebrate)
+    }
+
+    @Test func twoEvolutionsAtOnce() {                           // Review Focus 2
+        let clock = TestClock(at("2026-01-01 12:00"))
+        let store = berlinStore(clock)
+        logGoalDays(store, clock, from: "2026-01-01", count: 30)
+        clock.now = at("2026-01-31 12:00")
+        let model = HomeModel(store: store)
+        model.onAppear()
+        #expect(model.evolution == EvolutionMoment(from: .baby, to: .adult, nextGoal: 4))
+        model.finishEvolution()
+        #expect(store.profile().shownEvents.isSuperset(of: [.evolvedToTeen, .evolvedToAdult]))
+        #expect(model.displayStage == .adult)
+    }
+
+    @Test func evolutionBeforeCeiling() {                        // Review Focus 3
+        let (model, _) = adultReadyForCeilingWithEvolutionPending()
+        #expect(model.evolution != nil)
+        #expect(!model.askingCeiling)
+        model.finishEvolution()
+        #expect(model.askingCeiling)
+        #expect(model.currentGoalForQuestion == 4)
+    }
+
+    @Test func ceilingAnswerLowersTomorrowsGoal() {
+        let (model, store) = adultReadyForCeilingWithEvolutionPending()
+        model.finishEvolution()
+        model.answerCeiling(.harder)
+        #expect(!model.askingCeiling)
+        #expect(store.engine.goalForNewDay(stage: .adult, goalOverride: store.profile().goalOverride) == 3)
+    }
+
+    @Test func logEvolveUndo() {
+        let clock = TestClock(at("2026-11-01 12:00"))
+        let store = berlinStore(clock)
+        logGoalDays(store, clock, from: "2026-11-01", count: 6)
+        clock.now = at("2026-11-07 12:00")
+        let model = HomeModel(store: store)
+        model.onAppear()
+        model.addPalm()
+        model.addPalm()
+        model.finishEvolution()
+        model.undo()
+        #expect(model.displayStage == .teen)
+        #expect(model.strengthDays == 6)
+        #expect(model.evolution == nil)
+    }
+
+    /// 33 days at goal (the last three at the adult goal of 4), evolutions never shown.
+    private func adultReadyForCeilingWithEvolutionPending() -> (HomeModel, ProgressStore) {
+        let clock = TestClock(at("2026-01-01 12:00"))
+        let store = berlinStore(clock)
+        logGoalDays(store, clock, from: "2026-01-01", count: 33)
+        clock.now = at("2026-02-03 12:00")
+        let model = HomeModel(store: store)
+        model.onAppear()
+        return (model, store)
     }
 }

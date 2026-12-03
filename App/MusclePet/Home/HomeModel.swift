@@ -7,6 +7,14 @@ enum DayChoice {
     case yesterday
 }
 
+/// The full-screen evolution the user is about to see (design §6.3).
+struct EvolutionMoment: Equatable {
+    let from: Stage
+    let to: Stage
+    /// The goal from tomorrow on.
+    let nextGoal: Int
+}
+
 /// State and actions of the home screen. Reads everything from `ProgressStore`,
 /// asks the core what the beaver should feel and play, and never decides rules itself.
 @MainActor
@@ -16,7 +24,7 @@ final class HomeModel {
 
     private(set) var name = ""
     private(set) var strengthDays = 0
-    /// The stage the user has already seen. A new stage appears only through its evolution animation.
+    /// The stage the user has already seen. A new stage appears only through the evolution screen.
     private(set) var displayStage: Stage = .baby
     private(set) var mood: Mood = .normal
     private(set) var dayChoice: DayChoice = .today
@@ -26,9 +34,19 @@ final class HomeModel {
     private(set) var canUndo = false
     private(set) var undoVisible = false
     private(set) var trigger: PetTrigger?
+    /// The app day the screen shows; changes at the 04:00 boundary.
+    private(set) var today: DayKey
+    /// Grows only when a palm is really logged: the haptic listens to it.
+    private(set) var logCount = 0
+    /// Set when an evolution is due; cleared by `finishEvolution()`.
+    private(set) var evolution: EvolutionMoment?
+    private(set) var askingCeiling = false
+    private(set) var currentGoalForQuestion = 4
 
     init(store: ProgressStore) {
         self.store = store
+        self.today = store.today
+        refresh()                                        // the first frame shows real data
     }
 
     /// The saved data could not be opened: what is logged now will not survive a relaunch.
@@ -41,7 +59,7 @@ final class HomeModel {
         undoVisible = false
         store.ensureDayRecord(for: store.today)
         refresh()
-        playPendingEvolutions()
+        presentPendingEvents()
     }
 
     func select(_ choice: DayChoice) {
@@ -51,24 +69,25 @@ final class HomeModel {
     }
 
     func addPalm() {
-        let day = selectedDay
+        let day = selectedDay(today: store.today)
         let before = store.snapshot()
         guard store.logPalm(on: day) else {
             refresh()
             return
         }
+        logCount += 1
         let after = store.snapshot()
         undoVisible = true
         refresh()
-        if playPendingEvolutions() { return }
         let reactions = store.engine.reactionsForLog(on: day, before: before, after: after)
         if let animation = Self.mostImportant(reactions) {
             trigger = PetTrigger(animation)
         }
+        presentPendingEvents()
     }
 
     func undo() {
-        store.undoPalm(on: selectedDay)
+        store.undoPalm(on: selectedDay(today: store.today))
         undoVisible = false
         refresh()
     }
@@ -77,42 +96,75 @@ final class HomeModel {
         undoVisible = false
     }
 
+    /// The user closed the evolution screen: every stage up to the new one counts as shown.
+    func finishEvolution() {
+        guard let moment = evolution else { return }
+        for stage in Stage.allCases where stage > moment.from && stage <= moment.to {
+            store.markShown(.evolved(to: stage))
+        }
+        evolution = nil
+        refresh()
+        presentPendingEvents()                           // the ceiling question may be next
+    }
+
+    func answerCeiling(_ answer: CeilingAnswer) {
+        store.answerCeiling(answer)
+        askingCeiling = false
+        refresh()
+    }
+
+    /// The next moment the app day changes (the 04:00 boundary in the clock's time zone).
+    func nextDayBoundary() -> Date {
+        let next = store.today.adding(days: 1)
+        let components = DateComponents(year: next.year, month: next.month, day: next.day, hour: store.clock.boundaryHour)
+        return store.clock.calendar.date(from: components) ?? Date().addingTimeInterval(3600)
+    }
+
     // MARK: Private
 
-    private var selectedDay: DayKey {
-        dayChoice == .today ? store.today : store.today.adding(days: -1)
+    private func selectedDay(today: DayKey) -> DayKey {
+        dayChoice == .today ? today : today.adding(days: -1)
     }
 
     private func refresh() {
+        let today = store.today                          // read once: a 04:00 crossing cannot mix two days
         let days = store.days()
         let profile = store.profile()
-        let snapshot = store.engine.snapshot(today: store.today, days: days, profile: profile)
-        let day = selectedDay
+        let snapshot = store.engine.snapshot(today: today, days: days, profile: profile)
+        let day = selectedDay(today: today)
+        self.today = today
         name = store.name
         strengthDays = snapshot.strengthDays
         displayStage = profile.highestStage
         mood = snapshot.mood
         selectedPalms = days[day]?.palms ?? 0
-        selectedGoal = store.engine.goalForDay(day, today: store.today, days: days, profile: profile)
-        canLog = store.engine.canLog(on: day, today: store.today, days: days)
-        canUndo = store.engine.canUndo(on: day, today: store.today, days: days)
+        selectedGoal = store.engine.goalForDay(day, today: today, days: days, profile: profile)
+        canLog = store.engine.canLog(on: day, today: today, days: days)
+        canUndo = store.engine.canUndo(on: day, today: today, days: days)
     }
 
-    /// Marks every pending evolution as shown and plays one animation to the highest stage.
-    @discardableResult
-    private func playPendingEvolutions() -> Bool {
-        let targets = store.snapshot().pendingEvents.compactMap { event -> Stage? in
+    /// One thing at a time: a due evolution first, the ceiling question only after it.
+    private func presentPendingEvents() {
+        guard evolution == nil else { return }
+        let events = store.snapshot().pendingEvents
+        let targets = events.compactMap { event -> Stage? in
             if case .evolved(let stage) = event { return stage }
             return nil
         }
-        guard let highest = targets.max() else { return false }
-        for stage in targets { store.markShown(.evolved(to: stage)) }
-        refresh()
-        trigger = PetTrigger(.evolve(to: highest))
-        return true
+        let profile = store.profile()
+        if let highest = targets.max() {
+            evolution = EvolutionMoment(from: profile.highestStage, to: highest,
+                                        nextGoal: store.engine.goalForNewDay(stage: highest, goalOverride: profile.goalOverride))
+            askingCeiling = false
+            return
+        }
+        if events.contains(.askCeiling) {
+            currentGoalForQuestion = store.engine.goalForNewDay(stage: .adult, goalOverride: profile.goalOverride)
+            askingCeiling = true
+        }
     }
 
-    /// One tap plays one animation: evolve > celebrate > welcomeBack > eat.
+    /// One tap plays one animation: celebrate > welcomeBack > eat. Evolution has its own screen.
     private static func mostImportant(_ reactions: [PetReaction]) -> PetAnimation? {
         if reactions.contains(.celebrate) { return .celebrate }
         if reactions.contains(.welcomeBack) { return .welcomeBack }
