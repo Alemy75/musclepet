@@ -85,6 +85,15 @@ struct SettingsModelTests {
         #expect(!center.pending.isEmpty)
     }
 
+    @Test func palmPluralsInCompiledCatalog() throws {          // design §12.2: plurals live in the catalog
+        // the built app's catalog, not the source file: a simulator test cannot read ~/Documents
+        let url = try #require(Bundle.main.url(forResource: "Localizable", withExtension: "stringsdict",
+                                               subdirectory: nil, localization: "ru"))
+        let table = try #require(NSDictionary(contentsOf: url) as? [String: Any])
+        #expect(table["%lld ладонь"] != nil)
+        #expect(table["%lld ладонь в день"] != nil)
+    }
+
     @Test func hapticsDefaultOn() {
         let defaults = freshDefaults()
         let model = SettingsModel(store: berlinStore(TestClock(at("2026-12-03 12:00"))), defaults: defaults)
@@ -97,5 +106,10 @@ struct SettingsModelTests {
     @Test func palmPlurals() {
         #expect(PalmWords.perDay(2) == "2 ладони в день")
         #expect(PalmWords.perDay(5) == "5 ладоней в день")
+        #expect(PalmWords.perDay(1) == "1 ладонь в день")
+        #expect(PalmWords.perDay(21) == "21 ладонь в день")
+        #expect(PalmWords.perDay(11) == "11 ладоней в день")
+        #expect(PalmWords.count(3) == "3 ладони")
+        #expect(PalmWords.count(1) == "1 ладонь")
     }
 }

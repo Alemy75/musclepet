@@ -6,6 +6,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
+    SWIFT_EMIT_LOC_STRINGS: YES
     TELEMETRYDECK_APP_ID: ""
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
@@ -30,6 +31,9 @@ targets:
       path: App/MusclePet/Info.plist
       properties:
         CFBundleDisplayName: MusclePet
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
         # Anonymous analytics are on only when a build sets TELEMETRYDECK_APP_ID (see docs/testflight.md).
         TelemetryDeckAppID: $(TELEMETRYDECK_APP_ID)
@@ -38,8 +42,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.musclepet.MusclePet
         TARGETED_DEVICE_FAMILY: "1"
-        # The app icon arrives in plan 4 (it needs a PNG); until then no AppIcon set is required.
-        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   MusclePetWidget:
     type: app-extension
     platform: iOS
@@ -56,6 +59,8 @@ targets:
       path: App/MusclePetWidget/Info.plist
       properties:
         CFBundleDisplayName: MusclePet
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:

@@ -43,5 +43,15 @@ function writeCatalog(catalog, entries) {
 }
 
 writeCatalog(appCatalog, sources);
+
+// The app icon: one opaque 1024 px PNG (Art/tools/app-icon-png.sh renders it from the SVG).
+const iconSet = join(appCatalog, 'AppIcon.appiconset');
+mkdirSync(iconSet);
+copyFileSync(join(art, 'app-icon', 'app-icon-1024.png'), join(iconSet, 'AppIcon.png'));
+writeFileSync(join(iconSet, 'Contents.json'), json({
+  images: [{ filename: 'AppIcon.png', idiom: 'universal', platform: 'ios', size: '1024x1024' }],
+  ...info,
+}));
+console.log(`wrote the app icon to ${iconSet}`);
 writeCatalog(widgetCatalog, sources.filter(([name]) =>
   name.startsWith('beaver-') || name === 'icon-palm-full' || name === 'icon-palm-empty'));

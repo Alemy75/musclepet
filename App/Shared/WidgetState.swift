@@ -23,7 +23,7 @@ struct WidgetState: Codable, Equatable, Sendable {
     let days: [WidgetDay]
 
     static let placeholder = WidgetState(
-        name: "Бобби",
+        name: String(localized: "Бобби"),
         days: [WidgetDay(day: 0, startsAt: .distantPast, stage: .baby, mood: .normal, palms: 0, goal: 2)]
     )
 

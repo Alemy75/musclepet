@@ -80,26 +80,16 @@ final class SettingsModel {
     }
 }
 
-/// Russian forms of "palm" for the goal (2–6 in the app, any number here).
+/// Russian forms of "palm". The forms (1 ладонь, 2 ладони, 5 ладоней) are plural variations
+/// in Localizable.xcstrings, so another language brings its own rules.
 enum PalmWords {
     /// "2 ладони в день".
     static func perDay(_ count: Int) -> String {
-        Self.count(count) + " " + String(localized: "в день")
+        String(localized: "\(count) ладонь в день")
     }
 
     /// "1 ладонь", "2 ладони", "5 ладоней".
     static func count(_ count: Int) -> String {
-        let tens = count % 100, ones = count % 10
-        let word: String
-        if (11...14).contains(tens) {
-            word = String(localized: "ладоней")
-        } else if ones == 1 {
-            word = String(localized: "ладонь")
-        } else if (2...4).contains(ones) {
-            word = String(localized: "ладони")
-        } else {
-            word = String(localized: "ладоней")
-        }
-        return "\(count) \(word)"
+        String(localized: "\(count) ладонь")
     }
 }
