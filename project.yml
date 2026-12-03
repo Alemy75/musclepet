@@ -12,7 +12,8 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
 packages:
   MusclePetCore: { path: Packages/MusclePetCore }
-  TelemetryDeck: { url: https://github.com/TelemetryDeck/SwiftSDK, from: 2.14.0 }
+  # Exact version: the privacy policy describes what this SDK version sends on its own.
+  TelemetryDeck: { url: https://github.com/TelemetryDeck/SwiftSDK, exactVersion: 2.14.2 }
 targets:
   MusclePet:
     type: application

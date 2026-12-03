@@ -1,5 +1,6 @@
 import Foundation
 import MusclePetCore
+import TelemetryDeck
 import Testing
 @testable import MusclePet
 
@@ -27,6 +28,12 @@ struct AnalyticsTests {
         #expect(AnalyticsEvent.stageReached(.adult).parameters == ["stage": "adult"])
         #expect(AnalyticsEvent.ceilingAnswer(.justRight).parameters == ["answer": "just_right"])
         #expect(AnalyticsEvent.reminderOpened(.missYou).parameters == ["kind": "miss_you"])
+    }
+
+    @Test func telemetryDeckSendsOnlyOurEvents() {              // final review #2: no SDK signals of its own
+        let config = TelemetryDeckSink.makeConfig(appID: "TEST-APP-ID")
+        #expect(!config.sendNewSessionBeganSignal)               // "TelemetryDeck.Session.started"
+        #expect(!config.sessionStatsEnabled)                     // "TelemetryDeck.Acquisition.newInstallDetected"
     }
 
     @Test func noEventCarriesPersonalData() {

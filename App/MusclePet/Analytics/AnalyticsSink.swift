@@ -22,10 +22,16 @@ final class TelemetryDeckSink: AnalyticsSink {
     private let log = LogSink()
 
     init(appID: String) {
+        TelemetryDeck.initialize(config: Self.makeConfig(appID: appID))
+    }
+
+    /// Only the eight events of design §12.1 leave the phone: the SDK's own "session started"
+    /// and "new install" signals are off (the privacy policy promises exactly that).
+    static func makeConfig(appID: String) -> TelemetryDeck.Config {
         let config = TelemetryDeck.Config(appID: appID)
-        // only the events of design §12.1; the SDK's own "session began" signal stays off
         config.sendNewSessionBeganSignal = false
-        TelemetryDeck.initialize(config: config)
+        config.sessionStatsEnabled = false
+        return config
     }
 
     func send(_ event: AnalyticsEvent) {
