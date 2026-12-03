@@ -18,7 +18,7 @@ struct BeaverWidgetView: View {
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(PetDescription.accessibilityLabel(name: name, stage: day.stage, mood: day.mood)
-            + ", " + String(localized: "\(day.palms) из \(day.goal) ладоней"))
+            + ", " + String(localized: "\(day.palms) из \(day.goal) ладоней") + waterLabel)
     }
 
     private var beaver: some View {
@@ -50,7 +50,13 @@ struct BeaverWidgetView: View {
                     .font(.headline.weight(.bold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                palmsRow
+                VStack(alignment: .leading, spacing: 4) {
+                    palmsRow
+                    if let glasses = day.glasses, let goal = day.waterGoal { glassesRow(glasses, of: goal) }
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(.white, in: RoundedRectangle(cornerRadius: 12))
                 Text("\(day.palms) из \(day.goal) ладоней")
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(2)
@@ -71,8 +77,24 @@ struct BeaverWidgetView: View {
                     .frame(maxWidth: 22)
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(.white, in: Capsule())
+    }
+
+    /// Glasses under the palms on the same white strip (plan 7): fixed small icons, two sizes
+    /// so even 10 glasses and a few over the goal stay in one row.
+    private func glassesRow(_ glasses: Int, of goal: Int) -> some View {
+        let count = max(goal, glasses)
+        let side: CGFloat = count <= 8 ? 18 : 13
+        return HStack(spacing: 2) {
+            ForEach(0..<count, id: \.self) { index in
+                Image(index < glasses ? "icon-glass-full" : "icon-glass-empty")
+                    .resizable()
+                    .frame(width: side, height: side)
+            }
+        }
+    }
+
+    private var waterLabel: String {
+        guard let glasses = day.glasses, let goal = day.waterGoal else { return "" }
+        return ", " + String(localized: "\(glasses) из \(goal) стаканов")
     }
 }

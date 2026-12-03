@@ -7,7 +7,9 @@ extension WidgetState {
     @MainActor
     static func make(store: ProgressStore) -> WidgetState {
         make(name: store.name, today: store.today, days: store.days(), profile: store.profile(),
-             engine: store.engine, clock: store.clock)
+             engine: store.engine, clock: store.clock,
+             water: store.isUnlocked(.water) ? store.days(for: .water) : nil,
+             newWaterGoal: store.waterGoalForNewDay())
     }
 }
 

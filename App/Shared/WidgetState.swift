@@ -11,6 +11,10 @@ struct WidgetDay: Codable, Equatable, Sendable {
     let mood: Mood
     let palms: Int
     let goal: Int
+    /// Glasses of water and the water goal (plan 7); `nil` while water is closed and in files
+    /// written before plan 7.
+    var glasses: Int? = nil
+    var waterGoal: Int? = nil
 }
 
 /// What the widget shows (design §6.6). The app writes it after every change; the widget only
@@ -29,8 +33,11 @@ struct WidgetState: Codable, Equatable, Sendable {
 
     /// `stage` is the stage already shown in the app (`highestStage`), never one the beaver
     /// reached but has not celebrated yet.
+    /// `water` is the water day logs when water is open (otherwise `nil`), `newWaterGoal` the goal
+    /// a new day would get.
     static func make(name: String, today: DayKey, days: [DayKey: DayLog], profile: ProfileState,
-                     engine: ProgressEngine, clock: DayClock) -> WidgetState {
+                     engine: ProgressEngine, clock: DayClock,
+                     water: [DayKey: DayLog]? = nil, newWaterGoal: Int = 6) -> WidgetState {
         var gregorian = Calendar(identifier: .gregorian)
         gregorian.timeZone = clock.calendar.timeZone
         let todayGoal = days[today]?.goal ?? engine.goalForDay(today, today: today, days: days, profile: profile)
@@ -44,7 +51,9 @@ struct WidgetState: Codable, Equatable, Sendable {
                                                             hour: clock.boundaryHour)) ?? .distantPast
             return WidgetDay(day: day.number, startsAt: start, stage: profile.highestStage,
                              mood: engine.mood(today: day, days: days, profile: profile, todayGoal: goal),
-                             palms: palms, goal: goal)
+                             palms: palms, goal: goal,
+                             glasses: water.map { offset == 0 ? $0[today]?.palms ?? 0 : 0 },
+                             waterGoal: water.map { offset == 0 ? $0[today]?.goal ?? newWaterGoal : newWaterGoal })
         }
         return WidgetState(name: name, days: entries)
     }

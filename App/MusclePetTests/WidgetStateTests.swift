@@ -60,6 +60,31 @@ struct WidgetStateTests {
         #expect(late.map(\.day.day) == [20261206])
     }
 
+    @Test func widgetWaterForTeen() {                            // plan 7
+        let (store, _) = store()
+        store.markShown(.evolved(to: .teen))
+        for _ in 0..<3 { store.log(.water, on: store.today) }
+        let days = WidgetState.make(store: store).days
+        #expect(days[0].glasses == 3)
+        #expect(days[0].waterGoal == 6)
+        #expect(days[1].glasses == 0)
+        #expect(days[1].waterGoal == 6)
+    }
+
+    @Test func widgetNoWaterForBaby() {                           // plan 7 Review Focus 2
+        let (store, _) = store()
+        store.seedStrengthDays(6)
+        log(store, 2)                                          // the 7th strength day, evolution not shown
+        #expect(WidgetState.make(store: store).days.allSatisfy { $0.glasses == nil && $0.waterGoal == nil })
+    }
+
+    @Test func oldWidgetFileStillReads() throws {                 // a file written by plan 4's app
+        let json = #"{"name":"Бобби","days":[{"day":20261203,"startsAt":0,"stage":1,"mood":1,"palms":2,"goal":3}]}"#
+        let state = try JSONDecoder().decode(WidgetState.self, from: Data(json.utf8))
+        #expect(state.days.first?.palms == 2)
+        #expect(state.days.first?.glasses == nil)
+    }
+
     @Test func fileRoundTrip() throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "widget-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -91,9 +116,12 @@ struct WidgetViewsRenderTests {
     func renders(_ family: WidgetFamily) throws {
         let happyBaby = WidgetDay(day: 20261203, startsAt: .now, stage: .baby, mood: .happy, palms: 2, goal: 2)
         let sadAdult = WidgetDay(day: 20261203, startsAt: .now, stage: .adult, mood: .sad, palms: 0, goal: 5)
+        let teenWithWater = WidgetDay(day: 20261203, startsAt: .now, stage: .teen, mood: .normal, palms: 1, goal: 3,
+                                      glasses: 3, waterGoal: 6)
         let name = family == .systemSmall ? "small" : "medium"
         for (label, day, large) in [("baby-happy", happyBaby, false), ("adult-sad", sadAdult, false),
-                                    ("adult-sad-large", sadAdult, true)] {
+                                    ("adult-sad-large", sadAdult, true), ("teen-water", teenWithWater, false),
+                                    ("teen-water-large", teenWithWater, true)] {
             let png = try render(day, family, large: large)
             #expect(png.count > 5_000)                         // a real picture, not an empty frame
             Attachment.record(png, named: "widget-\(name)-\(label).png")
