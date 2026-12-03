@@ -14,6 +14,12 @@ public struct ProgressConfig: Sendable, Equatable {
     /// Strength days at the default ceiling before asking "How is your goal?".
     public var ceilingQuestionAfter = 3
     public var maxPalmsPerDay = 10
+    /// Water (engagement design §6.1): glasses a day by default, the range in the settings,
+    /// the most glasses in one day and the stage it opens at.
+    public var waterGoalDefault = 6
+    public var waterGoalRange = 4...10
+    public var maxGlassesPerDay = 15
+    public var waterUnlockStage: Stage = .teen
     /// Local hour at which a new day starts.
     public var boundaryHour = 4
 

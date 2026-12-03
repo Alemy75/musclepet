@@ -44,12 +44,12 @@ extension ProgressEngine {
 
     /// Palms can be added to today or yesterday only, up to `maxPalmsPerDay`.
     public func canLog(on day: DayKey, today: DayKey, days: [DayKey: DayLog]) -> Bool {
-        isEditable(day, today: today) && (days[day]?.palms ?? 0) < config.maxPalmsPerDay
+        canLog(.protein, on: day, today: today, days: days)
     }
 
     /// Palms can be removed from today or yesterday only, if there is one.
     public func canUndo(on day: DayKey, today: DayKey, days: [DayKey: DayLog]) -> Bool {
-        isEditable(day, today: today) && (days[day]?.palms ?? 0) > 0
+        canUndo(.protein, on: day, today: today, days: days)
     }
 
     /// Animations for a palm logged today. Palms over the goal only get `.eat`:
@@ -78,7 +78,7 @@ extension ProgressEngine {
         return result
     }
 
-    private func isEditable(_ day: DayKey, today: DayKey) -> Bool {
+    func isEditable(_ day: DayKey, today: DayKey) -> Bool {
         day == today || day == today.adding(days: -1)
     }
 }
