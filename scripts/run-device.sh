@@ -5,7 +5,8 @@
 # Nothing personal is committed: the team ID is read from the local signing certificate
 # and passed to xcodebuild on the command line.
 #
-# Overrides: DEVELOPMENT_TEAM=XXXXXXXXXX, BUNDLE_ID=some.unique.id (if the default ID is taken).
+# Override: DEVELOPMENT_TEAM=XXXXXXXXXX. Each target needs App Groups enabled once in Xcode
+# (Signing & Capabilities → App Groups → group.app.musclepet): command-line builds cannot register it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -32,12 +33,12 @@ sys.exit(1)
 ' "$json") || { echo "iPhone не найден: подключите его кабелем или проверьте сопряжение." >&2; exit 1; }
 rm -f "$json"
 
-bundle="${BUNDLE_ID:-app.musclepet.MusclePet}"
+bundle=app.musclepet.MusclePet
 echo "Сборка для iPhone (команда $team, bundle $bundle)…"
 xcodegen generate -q
 xcodebuild build -project MusclePet.xcodeproj -scheme MusclePet -configuration Debug \
   -destination "id=$udid" -derivedDataPath DerivedData -allowProvisioningUpdates \
-  DEVELOPMENT_TEAM="$team" CODE_SIGN_STYLE=Automatic PRODUCT_BUNDLE_IDENTIFIER="$bundle" \
+  DEVELOPMENT_TEAM="$team" CODE_SIGN_STYLE=Automatic \
   > /tmp/musclepet-device-build.log 2>&1 \
   || { grep -E "error:" /tmp/musclepet-device-build.log | sort -u | head -5; exit 1; }
 

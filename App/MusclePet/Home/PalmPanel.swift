@@ -11,7 +11,7 @@ extension Color {
 struct PalmPanel: View {
     let model: HomeModel
     @State private var hideUndoTask: Task<Void, Never>?
-    @AppStorage(SettingsModel.hapticsKey) private var hapticsEnabled = true
+    @AppStorage(SettingsModel.hapticsKey, store: AppGroup.defaults) private var hapticsEnabled = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var glow = false
 

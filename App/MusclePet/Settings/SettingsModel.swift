@@ -7,7 +7,7 @@ import Observation
 @MainActor
 @Observable
 final class SettingsModel {
-    static let hapticsKey = "hapticsEnabled"
+    nonisolated static let hapticsKey = "hapticsEnabled"
 
     private let store: ProgressStore
     private let defaults: UserDefaults
@@ -22,7 +22,7 @@ final class SettingsModel {
         didSet { defaults.set(hapticsEnabled, forKey: Self.hapticsKey) }
     }
 
-    init(store: ProgressStore, defaults: UserDefaults = .standard) {
+    init(store: ProgressStore, defaults: UserDefaults = AppGroup.defaults) {
         self.store = store
         self.defaults = defaults
         self.name = store.name

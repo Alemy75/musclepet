@@ -9,6 +9,12 @@ import Foundation
 enum DebugLaunch {
     static var resetData: Bool { arguments.contains("-resetData") }
 
+    /// `-resetData` also forgets the settings (haptics, reminders), in the group and outside it.
+    static func resetSettings() {
+        AppGroup.defaults.removePersistentDomain(forName: AppGroup.id)
+        UserDefaults.standard.removeObject(forKey: SettingsModel.hapticsKey)
+    }
+
     @MainActor
     static func apply(to store: ProgressStore) {
         if arguments.contains("-skipOnboarding") { store.completeOnboarding() }

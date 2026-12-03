@@ -14,8 +14,12 @@ targets:
   MusclePet:
     type: application
     platform: iOS
-    sources: [App/MusclePet]
+    sources: [App/MusclePet, App/Shared]
     dependencies: [{ package: MusclePetCore }]
+    entitlements:
+      path: App/MusclePet/MusclePet.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.musclepet]
     info:
       path: App/MusclePet/Info.plist
       properties:

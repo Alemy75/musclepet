@@ -16,6 +16,12 @@ final class ProgressStore {
     /// True when the real store could not be opened and the app runs on a temporary one:
     /// nothing logged now survives a relaunch, and the screen must say so.
     let isFallback: Bool
+    /// Called after every successful save: reminders and the widget follow the data from here.
+    var didSave: (@MainActor () -> Void)?
+    /// `days()` for the current app day; dropped on every save and when the day changes,
+    /// and never used while the context holds unsaved changes (seeding inserts before saving).
+    /// One palm tap reads the days about 20 times, and the history only grows.
+    private var daysCache: (today: DayKey, days: [DayKey: DayLog])?
 
     convenience init(context: ModelContext, engine: ProgressEngine = ProgressEngine(), clock: DayClock,
                      now: @escaping () -> Date = Date.init, isFallback: Bool = false) {
@@ -32,13 +38,18 @@ final class ProgressStore {
         self.isFallback = isFallback
     }
 
-    static func makeContainer(inMemory: Bool) throws -> ModelContainer {
-        if !inMemory {
-            // The default store lives in Application Support, which does not exist on first launch.
-            try FileManager.default.createDirectory(at: .applicationSupportDirectory, withIntermediateDirectories: true)
+    /// The versioned store at `url`, or an in-memory one for `nil`.
+    static func makeContainer(at url: URL?) throws -> ModelContainer {
+        let schema = Schema(versionedSchema: SchemaV1.self)
+        let configuration: ModelConfiguration
+        if let url {
+            // The store's folder does not exist on first launch.
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            configuration = ModelConfiguration(schema: schema, url: url)
+        } else {
+            configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
         }
-        let schema = Schema([PalmEntry.self, DayRecord.self, PetProfileRecord.self])
-        return try ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: inMemory))
+        return try ModelContainer(for: schema, migrationPlan: MigrationPlan.self, configurations: configuration)
     }
 
     /// The clock the app uses in production. `autoupdatingCurrent` follows time-zone changes
@@ -47,24 +58,28 @@ final class ProgressStore {
         DayClock(calendar: .autoupdatingCurrent)
     }
 
-    /// Deletes the on-disk store (UI tests start from a clean state with `-resetData`).
+    /// Deletes the on-disk store, in the App Group and the one plans 2–3 left behind
+    /// (UI tests start from a clean state with `-resetData`).
     static func deletePersistentStore() {
-        for suffix in ["", "-shm", "-wal"] {
-            try? FileManager.default.removeItem(at: URL.applicationSupportDirectory.appending(path: "default.store\(suffix)"))
-        }
+        for file in StoreLocation.allStoreFiles() { try? FileManager.default.removeItem(at: file) }
     }
 
     static func inMemory(clock: DayClock, now: @escaping () -> Date, isFallback: Bool = false) -> ProgressStore {
-        let container = try! makeContainer(inMemory: true)
+        let container = try! makeContainer(at: nil)
         return ProgressStore(context: container.mainContext, engine: ProgressEngine(), clock: clock,
                              now: now, ownedContainer: container, isFallback: isFallback)
     }
 
     var today: DayKey { clock.dayKey(for: now()) }
 
+    /// "Now" as the store sees it (the debug menu can move it).
+    var currentDate: Date { now() }
+
     // MARK: Reading
 
     func days() -> [DayKey: DayLog] {
+        let today = self.today
+        if let cache = daysCache, cache.today == today, !context.hasChanges { return cache.days }
         let entries = fetch(FetchDescriptor<PalmEntry>())
         var palms: [Int: Int] = [:]
         for entry in entries { palms[entry.dayNumber, default: 0] += 1 }
@@ -79,6 +94,7 @@ final class ProgressStore {
             guard let day = DayKey(number: number), result[day] == nil else { continue }
             result[day] = DayLog(palms: count, goal: engine.goalForDay(day, today: today, days: result, profile: profile))
         }
+        daysCache = context.hasChanges ? nil : (today, result)
         return result
     }
 
@@ -86,7 +102,8 @@ final class ProgressStore {
         let record = profileRecord()
         return ProfileState(
             createdDay: DayKey(number: record.createdDayNumber) ?? today,
-            highestStage: Stage(rawValue: record.highestStage) ?? .baby,
+            // a stage from a newer version reads as the highest one this version knows
+            highestStage: Stage(rawValue: min(max(record.highestStage, 0), Stage.adult.rawValue)) ?? .baby,
             shownEvents: Set(record.shownEvents.compactMap(ShownEvent.init(rawValue:))),
             goalOverride: record.goalOverride
         )
@@ -206,10 +223,13 @@ final class ProgressStore {
         return record
     }
 
+    /// Never lowers the stored stage and keeps event names this version does not know:
+    /// a newer version may have written them.
     private func write(_ profile: ProfileState) {
         let record = profileRecord()
-        record.highestStage = profile.highestStage.rawValue
-        record.shownEvents = profile.shownEvents.map(\.rawValue).sorted()
+        record.highestStage = max(record.highestStage, profile.highestStage.rawValue)
+        let unknown = record.shownEvents.filter { ShownEvent(rawValue: $0) == nil }
+        record.shownEvents = Set(profile.shownEvents.map(\.rawValue) + unknown).sorted()
         record.goalOverride = profile.goalOverride
         save()
     }
@@ -224,11 +244,14 @@ final class ProgressStore {
     }
 
     private func save() {
+        daysCache = nil
         do {
             try context.save()
         } catch {
             report("save failed", error)
+            return
         }
+        didSave?()
     }
 
     /// Storage errors are never silent: they go to the system log, and stop debug builds.

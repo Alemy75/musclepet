@@ -58,7 +58,7 @@ struct ProgressStoreTests {
     }
 
     @Test func timeZoneTravelKeepsDays() throws {                 // Review Focus 1
-        let container = try ProgressStore.makeContainer(inMemory: true)
+        let container = try ProgressStore.makeContainer(at: nil)
         let instant = at("2026-12-03 23:00")                       // Berlin: Dec 3; Tokyo: Dec 4, 07:00
         let berlin = ProgressStore(context: container.mainContext, clock: DayClock(calendar: calendar("Europe/Berlin")), now: { instant })
         berlin.logPalm(on: berlin.today)
@@ -108,6 +108,75 @@ struct ProgressStoreTests {
         model.onAppear()
         #expect(model.storageProblem)
         #expect(!HomeModel(store: berlinStore(clock)).storageProblem)
+    }
+
+    @Test func existingUnversionedStoreOpens() throws {          // stores from plans 2–3 had no schema version
+        let dir = FileManager.default.temporaryDirectory.appending(path: "old-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appending(path: "default.store")
+        do {
+            let old = try ModelContainer(for: Schema([PalmEntry.self, DayRecord.self, PetProfileRecord.self]),
+                                         configurations: ModelConfiguration(url: url))
+            old.mainContext.insert(PalmEntry(createdAt: .now, dayNumber: 20261203))
+            try old.mainContext.save()
+        }
+        let container = try ProgressStore.makeContainer(at: url)
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<PalmEntry>()) == 1)
+    }
+
+    @Test func unknownEventsSurviveWrite() throws {
+        let store = berlinStore(TestClock(at("2026-12-03 12:00")))
+        _ = store.profile()
+        let record = try #require(try store.context.fetch(FetchDescriptor<PetProfileRecord>()).first)
+        record.shownEvents = ["evolvedToTeen", "builtDam"]          // "builtDam": written by a newer version
+        store.markShown(.askCeiling)
+        #expect(record.shownEvents.contains("builtDam"))
+        #expect(record.shownEvents.contains("ceilingQuestion"))
+    }
+
+    @Test func unknownStageKept() throws {
+        let store = berlinStore(TestClock(at("2026-12-03 12:00")))
+        _ = store.profile()
+        let record = try #require(try store.context.fetch(FetchDescriptor<PetProfileRecord>()).first)
+        record.highestStage = 3                                    // a stage from a newer version
+        #expect(store.profile().highestStage == .adult)
+        store.markShown(.askCeiling)
+        #expect(record.highestStage == 3)
+    }
+
+    @Test func daysCacheFollowsWrites() {                        // guards the days() cache
+        let clock = TestClock(at("2026-12-03 12:00"))
+        let store = berlinStore(clock)
+        let first = store.today
+        #expect(store.days()[first] == nil)
+        store.logPalm(on: first)
+        #expect(store.days()[first]?.palms == 1)
+        store.undoPalm(on: first)
+        #expect(store.days()[first]?.palms == 0)
+        clock.now = at("2026-12-04 12:00")
+        store.ensureDayRecord(for: store.today)
+        #expect(store.days()[store.today]?.goal == 2)
+        #expect(store.days().count == 2)
+        store.seedStrengthDays(3)
+        #expect(store.snapshot().strengthDays == 3)
+    }
+
+    @Test func daysCacheSeesUnsavedInserts() {                   // seeding inserts palms before it saves
+        let store = berlinStore(TestClock(at("2026-12-03 12:00")))
+        store.seedStrengthDays(8)
+        let days = store.days()
+        let ordered = days.keys.sorted()
+        #expect(ordered.count == 8)
+        #expect(days[ordered[6]]?.goal == 2)                       // 7th day: still the baby goal
+        #expect(days[ordered[7]]?.goal == 3)                       // 8th day: 7 strength days before it → teen goal
+    }
+
+    @Test func didSaveCalledOnLog() {
+        let store = berlinStore(TestClock(at("2026-12-03 12:00")))
+        var saves = 0
+        store.didSave = { saves += 1 }
+        store.logPalm(on: store.today)
+        #expect(saves > 0)
     }
 
     @Test func markShownPersistsTheStage() {
