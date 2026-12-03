@@ -35,6 +35,21 @@ struct AssetsTests {
         #expect(Bundle.main.object(forInfoDictionaryKey: "ITSAppUsesNonExemptEncryption") as? Bool == false)
     }
 
+    @Test func privacyManifestsDeclareUserDefaults() throws {   // final review #3: App Store Connect requires them
+        let app = try #require(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
+        let plugIns = try #require(Bundle.main.builtInPlugInsURL)
+        let widget = plugIns.appending(path: "MusclePetWidget.appex/PrivacyInfo.xcprivacy")
+        for url in [app, widget] {
+            let manifest = try #require(NSDictionary(contentsOf: url) as? [String: Any], "\(url.lastPathComponent) missing")
+            #expect(manifest["NSPrivacyTracking"] as? Bool == false)
+            let apis = try #require(manifest["NSPrivacyAccessedAPITypes"] as? [[String: Any]])
+            let defaults = try #require(apis.first {
+                $0["NSPrivacyAccessedAPIType"] as? String == "NSPrivacyAccessedAPICategoryUserDefaults"
+            })
+            #expect(Set(defaults["NSPrivacyAccessedAPITypeReasons"] as? [String] ?? []) == ["CA92.1", "1C8F.1"])
+        }
+    }
+
     @Test func beaverNamesFollowTheArtFiles() {
         #expect(ArtName.beaver(.teen, .sleepy) == "beaver-teen-sleepy")
     }
