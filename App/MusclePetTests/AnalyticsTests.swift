@@ -11,6 +11,7 @@ struct AnalyticsTests {
         .onboardingCompleted, .appOpen, .palmLogged(yesterday: false), .palmLogged(yesterday: true), .palmUndone,
         .strengthDay, .stageReached(.teen), .stageReached(.adult), .ceilingAnswer(.justRight), .ceilingAnswer(.more),
         .ceilingAnswer(.harder), .reminderOpened(.midday), .reminderOpened(.evening), .reminderOpened(.missYou),
+        .waterLogged(yesterday: false), .waterLogged(yesterday: true), .waterUndone,
     ]
 
     private func home(_ time: String = "2026-12-03 12:00") -> (HomeModel, RecordingSink, ProgressStore) {
@@ -23,7 +24,10 @@ struct AnalyticsTests {
 
     @Test func eventNamesMatchDesign() {
         #expect(Set(everyEvent.map(\.name)) == ["onboarding_completed", "app_open", "palm_logged", "palm_undone",
-                                                "strength_day", "stage_reached", "ceiling_answer", "reminder_opened"])
+                                                "strength_day", "stage_reached", "ceiling_answer", "reminder_opened",
+                                                "water_logged", "water_undone"])
+        #expect(AnalyticsEvent.waterLogged(yesterday: true).parameters == ["day": "yesterday"])
+        #expect(AnalyticsEvent.waterUndone.parameters.isEmpty)
         #expect(AnalyticsEvent.palmLogged(yesterday: true).parameters == ["day": "yesterday"])
         #expect(AnalyticsEvent.stageReached(.adult).parameters == ["stage": "adult"])
         #expect(AnalyticsEvent.ceilingAnswer(.justRight).parameters == ["answer": "just_right"])
@@ -103,6 +107,19 @@ struct AnalyticsTests {
         model.finishEvolution()
         model.answerCeiling(.harder)
         #expect(sink.events.contains(.ceilingAnswer(.harder)))
+    }
+
+    @Test func waterEventsSent() {
+        let store = berlinStore(TestClock(at("2026-12-03 12:00")))
+        store.markShown(.evolved(to: .teen))
+        let sink = RecordingSink()
+        let model = HomeModel(store: store, analytics: sink, defaults: freshDefaults())
+        model.onAppear()
+        model.addGlass()
+        model.select(.yesterday)
+        model.addGlass()
+        model.undo()
+        #expect(sink.events.suffix(3) == [.waterLogged(yesterday: false), .waterLogged(yesterday: true), .waterUndone])
     }
 
     @Test func onboardingCompletedSent() {

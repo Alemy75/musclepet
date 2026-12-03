@@ -41,6 +41,22 @@ final class HomeModel {
     private(set) var today: DayKey
     /// Grows only when a palm is really logged: the haptic listens to it.
     private(set) var logCount = 0
+    // Water (plan 7): open once the teen evolution was seen.
+    private(set) var waterUnlocked = false
+    private(set) var selectedGlasses = 0
+    private(set) var selectedWaterGoal = 6
+    private(set) var canLogWater = false
+    private(set) var canUndoWater = false
+    /// Grows only when a glass is really logged: the haptic listens to it.
+    private(set) var glassCount = 0
+    /// Today's water in the lodge's bottle, 0…1 (full stays full over the goal).
+    private(set) var barrelLevel = 0.0
+    /// What this screen logged, in order: "Отменить" removes the last one, palm or glass.
+    private var logged: [GoalID] = []
+
+    /// "Отменить" applies to the last thing logged (a palm if nothing was logged here).
+    var canUndoLast: Bool { logged.last == .water ? canUndoWater : canUndo }
+
     /// Set when an evolution is due; cleared by `finishEvolution()`.
     private(set) var evolution: EvolutionMoment?
     private(set) var askingCeiling = false
@@ -86,6 +102,7 @@ final class HomeModel {
             return
         }
         logCount += 1
+        logged.append(.protein)
         analytics.send(.palmLogged(yesterday: dayChoice == .yesterday))
         if let log = store.days()[day], log.palms == log.goal { sendStrengthDay(day) }
         let after = store.snapshot()
@@ -98,9 +115,41 @@ final class HomeModel {
         presentPendingEvents()
     }
 
+    /// The visible "Отменить": removes the last palm or glass logged on this screen.
     func undo() {
-        if store.undoPalm(on: selectedDay(today: store.today)) { analytics.send(.palmUndone) }
+        if logged.last == .water { undoGlass() } else { undoPalm() }
         undoVisible = false
+    }
+
+    /// Removes the selected day's last palm (VoiceOver action, long press on the palms).
+    func undoPalm() {
+        if store.undoPalm(on: selectedDay(today: store.today)) {
+            analytics.send(.palmUndone)
+            if let index = logged.lastIndex(of: .protein) { logged.remove(at: index) }
+        }
+        refresh()
+    }
+
+    /// Adds a glass of water to the selected day. Water never plays a beaver reaction:
+    /// it is a daily task, not food for the beaver (engagement design §6.6).
+    func addGlass() {
+        guard store.log(.water, on: selectedDay(today: store.today)) else {
+            refresh()
+            return
+        }
+        glassCount += 1
+        logged.append(.water)
+        analytics.send(.waterLogged(yesterday: dayChoice == .yesterday))
+        undoVisible = true
+        refresh()
+    }
+
+    /// Removes the selected day's last glass (VoiceOver action, long press on the glasses).
+    func undoGlass() {
+        if store.undo(.water, on: selectedDay(today: store.today)) {
+            analytics.send(.waterUndone)
+            if let index = logged.lastIndex(of: .water) { logged.remove(at: index) }
+        }
         refresh()
     }
 
@@ -182,6 +231,15 @@ final class HomeModel {
         selectedGoal = store.engine.goalForDay(day, today: today, days: days, profile: profile)
         canLog = store.engine.canLog(on: day, today: today, days: days)
         canUndo = store.engine.canUndo(on: day, today: today, days: days)
+
+        let water = store.days(for: .water)
+        waterUnlocked = store.isUnlocked(.water)
+        selectedGlasses = water[day]?.palms ?? 0
+        selectedWaterGoal = water[day]?.goal ?? store.waterGoalForNewDay()
+        canLogWater = waterUnlocked && store.engine.canLog(.water, on: day, today: today, days: water)
+        canUndoWater = store.engine.canUndo(.water, on: day, today: today, days: water)
+        let todayGoal = water[today]?.goal ?? store.waterGoalForNewDay()
+        barrelLevel = todayGoal > 0 ? min(1, Double(water[today]?.palms ?? 0) / Double(todayGoal)) : 0
     }
 
     /// One thing at a time: a due evolution first, the ceiling question only after it.

@@ -13,6 +13,9 @@ enum AnalyticsEvent: Equatable {
     case stageReached(Stage)
     case ceilingAnswer(CeilingAnswer)
     case reminderOpened(ReminderKind)
+    /// A glass of water (plan 7). Like palms, the count is never sent.
+    case waterLogged(yesterday: Bool)
+    case waterUndone
 
     var name: String {
         switch self {
@@ -24,12 +27,14 @@ enum AnalyticsEvent: Equatable {
         case .stageReached: "stage_reached"
         case .ceilingAnswer: "ceiling_answer"
         case .reminderOpened: "reminder_opened"
+        case .waterLogged: "water_logged"
+        case .waterUndone: "water_undone"
         }
     }
 
     var parameters: [String: String] {
         switch self {
-        case .palmLogged(let yesterday):
+        case .palmLogged(let yesterday), .waterLogged(let yesterday):
             ["day": yesterday ? "yesterday" : "today"]
         case .stageReached(let stage):
             ["stage": Self.value(stage)]
@@ -37,7 +42,7 @@ enum AnalyticsEvent: Equatable {
             ["answer": Self.value(answer)]
         case .reminderOpened(let kind):
             ["kind": Self.value(kind)]
-        case .onboardingCompleted, .appOpen, .palmUndone, .strengthDay:
+        case .onboardingCompleted, .appOpen, .palmUndone, .strengthDay, .waterUndone:
             [:]
         }
     }

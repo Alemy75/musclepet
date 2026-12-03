@@ -123,6 +123,11 @@ final class ProgressStore {
         return result
     }
 
+    /// The water goal a day gets when it is first touched now (from the settings).
+    func waterGoalForNewDay() -> Int {
+        newDayTarget(.water)
+    }
+
     /// A goal is open once the user has seen its stage.
     func isUnlocked(_ goal: GoalID) -> Bool {
         engine.isUnlocked(goal, profile: profile())

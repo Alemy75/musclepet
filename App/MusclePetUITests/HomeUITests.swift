@@ -71,6 +71,50 @@ final class HomeUITests: XCTestCase {
         XCTAssertLessThanOrEqual(beaver.maxY, panel.minY + 1, "panel covers the beaver")
     }
 
+    func testWaterRowForTeen() {                             // plan 7: water opens with the teen evolution
+        let app = XCUIApplication()
+        app.launchArguments = ["-resetData", "-skipReminderPrompt", "-skipOnboarding", "-seedStrengthDays", "6"]
+        app.launch()
+        let add = app.buttons["addPalm"]
+        XCTAssertTrue(add.waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["addGlass"].exists)
+        add.tap()
+        add.tap()
+        let done = app.buttons["evolutionDone"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        done.tap()
+
+        let glass = app.buttons["addGlass"]
+        XCTAssertTrue(glass.waitForExistence(timeout: 5))
+        glass.tap()
+        XCTAssertEqual(app.staticTexts["glassesCount"].label, "1 из 6 стаканов")
+        attach(app, "7-water")
+    }
+
+    func testLargeTextWithWater() {                          // plan 7 Review Focus 5: run on the iPhone SE too
+        let app = XCUIApplication()
+        app.launchArguments = ["-resetData", "-skipReminderPrompt", "-skipOnboarding", "-seedStrengthDays", "7",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        let done = app.buttons["evolutionDone"]
+        XCTAssertTrue(done.waitForExistence(timeout: 15))       // the 7th day is back-filled: evolution at once
+        done.tap()
+        let glass = app.buttons["addGlass"]
+        XCTAssertTrue(glass.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["addPalm"].isHittable)
+        // a panel that has to scroll is a ScrollView to UI tests, otherwise an Other
+        let panelElement = app.descendants(matching: .any).matching(identifier: "panel").firstMatch
+        let beaver = app.images["beaver"].frame
+        // the tallest panel scrolls inside its card: "+ стакан" is reachable, never cut off
+        for _ in 0..<4 where !glass.isHittable { panelElement.swipeUp() }
+        XCTAssertTrue(glass.isHittable)
+        let hud = app.descendants(matching: .any)["hud"].frame
+        let panel = panelElement.frame
+        attach(app, "8-large-text-water")
+        XCTAssertGreaterThanOrEqual(beaver.minY, hud.maxY, "beaver runs under the name plate")
+        XCTAssertLessThanOrEqual(beaver.maxY, panel.minY + 1, "panel covers the beaver")
+    }
+
     private func attach(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name

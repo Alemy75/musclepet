@@ -162,6 +162,75 @@ struct HomeModelTests {
         #expect(model.presentationDelay == .milliseconds(800))
     }
 
+    // MARK: Water (plan 7)
+
+    /// A teen (water open) at noon on 3 December, with its own water settings.
+    private func teenModel() -> (HomeModel, ProgressStore) {
+        let store = berlinStore(TestClock(at("2026-12-03 12:00")))
+        store.markShown(.evolved(to: .teen))
+        let model = HomeModel(store: store, defaults: freshDefaults())
+        model.onAppear()
+        return (model, store)
+    }
+
+    @Test func waterHiddenUntilTeenShown() {                     // Review Focus 2
+        let clock = TestClock(at("2026-11-01 12:00"))
+        let store = berlinStore(clock)
+        logGoalDays(store, clock, from: "2026-11-01", count: 6)
+        clock.now = at("2026-11-07 12:00")
+        let model = HomeModel(store: store, defaults: freshDefaults())
+        model.onAppear()
+        model.addPalm()
+        model.addPalm()                                         // the 7th strength day: teen, not shown yet
+        #expect(model.evolution != nil)
+        #expect(!model.waterUnlocked)
+        model.finishEvolution()
+        #expect(model.waterUnlocked)
+        #expect(model.selectedWaterGoal == 6)
+    }
+
+    @Test func addGlassCountsAndStops() {
+        let (model, _) = teenModel()
+        for _ in 0..<16 { model.addGlass() }
+        #expect(model.selectedGlasses == 15)
+        #expect(model.glassCount == 15)
+        #expect(!model.canLogWater)
+    }
+
+    @Test func mixedUndo() {                                       // Review Focus 4
+        let (model, store) = teenModel()
+        model.addPalm()
+        model.addGlass()
+        model.addPalm()
+        model.undo()                                            // the last action was a palm
+        #expect(model.selectedPalms == 1)
+        #expect(model.selectedGlasses == 1)
+        model.undo()                                            // then the glass
+        #expect(model.selectedGlasses == 0)
+        #expect(model.selectedPalms == 1)
+        model.undoGlass()                                       // nothing left to remove
+        #expect(store.days(for: .water)[store.today]?.palms ?? 0 == 0)
+        #expect(!model.canUndoWater)
+    }
+
+    @Test func waterNeverCelebrates() {
+        let (model, _) = teenModel()
+        let mood = model.mood
+        for _ in 0..<6 { model.addGlass() }
+        #expect(model.trigger == nil)
+        #expect(model.mood == mood)
+        #expect(model.logCount == 0)
+    }
+
+    @Test func barrelFollowsTodaysWater() {
+        let (model, _) = teenModel()
+        #expect(model.barrelLevel == 0)
+        for _ in 0..<3 { model.addGlass() }
+        #expect(model.barrelLevel == 0.5)
+        for _ in 0..<5 { model.addGlass() }
+        #expect(model.barrelLevel == 1)                         // over the goal stays full, never overflows
+    }
+
     // MARK: Evolution and the ceiling question
 
     @Test func goalThenEvolution() {

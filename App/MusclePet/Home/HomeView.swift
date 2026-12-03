@@ -8,6 +8,8 @@ struct HomeView: View {
     var reminders: ReminderScheduler?
     @Environment(\.scenePhase) private var scenePhase
     @State private var panelTop: CGFloat = .infinity
+    /// The full screen height: the palm panel takes at most 55% of it.
+    @State private var screenHeight: CGFloat = 844
     @State private var hudBottom: CGFloat = 0
     /// The evolution on screen. It appears a moment after the model asks for it,
     /// so the beaver's "goal reached" celebration plays first.
@@ -25,6 +27,8 @@ struct HomeView: View {
     private static let artSize = CGSize(width: 390, height: 844)
     private static let feet = CGPoint(x: 195, y: 600)
     private static let beaverWidth: CGFloat = 260
+    /// The bottom of the shelf with the jar of nuts in the lodge art (Art/tools/scenes.mjs).
+    private static let shelfBottom: CGFloat = 365
     /// Feet sit at 192/200 of the beaver art's height.
     private static let feetFraction: CGFloat = 192 / 200
 
@@ -47,6 +51,17 @@ struct HomeView: View {
                     .frame(width: geo.size.width, height: geo.size.height)
                     .clipped()
                     .accessibilityHidden(true)
+                // the water bottle stands on the same floor line as the beaver, at the left wall, and
+                // shrinks with the beaver on short screens (art: 64 of the 260 pt beaver). When the
+                // beaver is lifted so high that the bottle would run into the shelf (art y 365), it is
+                // left out: the panel still shows the glasses.
+                let bottleWidth = width * 64 / Self.beaverWidth
+                let bottleHeight = bottleWidth / WaterBottleView.aspect
+                if model.waterUnlocked, feetY + 6 * scale - bottleHeight >= origin.y + Self.shelfBottom * scale {
+                    WaterBottleView(level: model.barrelLevel)
+                        .frame(width: bottleWidth, height: bottleHeight)
+                        .position(x: origin.x + 50 * scale, y: feetY + 6 * scale - bottleHeight / 2)
+                }
                 PetView(stage: model.displayStage, mood: model.mood, trigger: model.trigger)
                     .accessibilityLabel(PetDescription.accessibilityLabel(name: model.name, stage: model.displayStage, mood: model.mood))
                     .frame(width: width, height: width)
@@ -65,13 +80,14 @@ struct HomeView: View {
             }
         }
         .ignoresSafeArea()
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { screenHeight = $0 }
         .overlay(alignment: .top) {
             hud.onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { hudBottom = $0 }
                 .disabled(underEvolution)
                 .accessibilityHidden(underEvolution)
         }
         .overlay(alignment: .bottom) {
-            PalmPanel(model: model)
+            PalmPanel(model: model, maxHeight: screenHeight * 0.55)
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { panelTop = $0 }
                 .disabled(underEvolution)
                 .accessibilityHidden(underEvolution)
