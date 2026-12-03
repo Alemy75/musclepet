@@ -98,6 +98,29 @@ function reminder() {
   return svg48(g);
 }
 
+// ---------- glass of water (plan 7) ----------
+// A tapered glass. Full: water from just under the rim, its surface a lighter band,
+// everything clipped to the glass so colour meets the outline. Empty: pale, light outline,
+// like the empty palm.
+const GLASS = 'M 12 9 L 15.2 37.5 Q 15.6 40 18 40 L 30 40 Q 32.4 40 32.8 37.5 L 36 9 Z';
+const WATER = { fill: '#86cde6', shine: '#c9ecfa' };
+
+function glass(full) {
+  const id = full ? 'glass-full-clip' : 'glass-empty-clip';
+  const outline = full ? P.line : C.palmEmptyLine;
+  let g = `<clipPath id="${id}"><path d="${GLASS}"/></clipPath>`;
+  g += `<path d="${GLASS}" fill="${full ? '#f4fbfe' : '#f3f8fa'}"/>`;
+  g += `<g clip-path="url(#${id})">`;
+  if (full) {
+    g += `<rect x="0" y="15" width="48" height="30" fill="${WATER.fill}"/>`;
+    g += `<rect x="0" y="15" width="48" height="2.4" fill="${WATER.shine}"/>`;
+  }
+  g += `<path d="M 16.2 13 L 18.3 35" fill="none"${stroke(2.2, '#ffffff')} opacity="${full ? '.7' : '.5'}"/>`;
+  g += '</g>';
+  g += `<path d="${GLASS}" fill="none"${stroke(2.5, outline)}/>`;
+  return svg48(g);
+}
+
 // ---------- check badge ----------
 function check() {
   const tick = 'M 15.5 24.5 L 21.5 30.5 L 32.5 18';
@@ -127,6 +150,8 @@ export const ICONS = {
   undo: undo(),
   reminder: reminder(),
   check: check(),
+  'glass-full': glass(true),
+  'glass-empty': glass(false),
   ...confetti,
 };
 
@@ -138,6 +163,8 @@ export const ICON_LABELS = {
   undo: 'Отменить',
   reminder: 'Напоминание',
   check: 'Готово',
+  'glass-full': 'Стакан воды, выпит',
+  'glass-empty': 'Стакан воды, пусто',
   'confetti-strip': 'Конфетти: полоска',
   'confetti-dot': 'Конфетти: кружок',
   'confetti-triangle': 'Конфетти: треугольник',

@@ -23,6 +23,8 @@ const sources = [
     .map((f) => [basename(f, '.svg'), join(art, 'icons', f)]),
   ['lodge', join(art, 'scenes', 'lodge.svg')],
   ['palm-guide', join(art, 'illustrations', 'palm-guide.svg')],
+  ['barrel', join(art, 'objects', 'barrel.svg')],
+  ['barrel-water-mask', join(art, 'objects', 'barrel-water-mask.svg')],
 ];
 
 function writeCatalog(catalog, entries) {
@@ -54,4 +56,4 @@ writeFileSync(join(iconSet, 'Contents.json'), json({
 }));
 console.log(`wrote the app icon to ${iconSet}`);
 writeCatalog(widgetCatalog, sources.filter(([name]) =>
-  name.startsWith('beaver-') || name === 'icon-palm-full' || name === 'icon-palm-empty'));
+  name.startsWith('beaver-') || ['icon-palm-full', 'icon-palm-empty', 'icon-glass-full', 'icon-glass-empty'].includes(name)));

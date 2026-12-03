@@ -50,6 +50,12 @@ struct AssetsTests {
         }
     }
 
+    @Test func waterArtInTheCatalog() {                         // plan 7: glasses and the barrel
+        for name in ["icon-glass-full", "icon-glass-empty", "barrel", "barrel-water-mask"] {
+            #expect(UIImage(named: name) != nil, "missing \(name)")
+        }
+    }
+
     @Test func beaverNamesFollowTheArtFiles() {
         #expect(ArtName.beaver(.teen, .sleepy) == "beaver-teen-sleepy")
     }

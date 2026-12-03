@@ -7,6 +7,7 @@ import { drawBeaver, STAGES, MOODS } from './beaver.mjs';
 import { ICONS, ICON_LABELS } from './icons.mjs';
 import { lodge, LODGE_STAGE } from './scenes.mjs';
 import { palmGuide, appIcon } from './illustrations.mjs';
+import { barrel, barrelWaterMask, barrelPreview } from './barrel.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'placeholder');
 const write = (rel, content) => {
@@ -48,6 +49,10 @@ const palmGuideSvg = palmGuide();
 write('illustrations/palm-guide.svg', palmGuideSvg);
 const appIconSvg = appIcon();
 write('app-icon/app-icon-1024.svg', appIconSvg);
+write('objects/barrel.svg', barrel());
+write('objects/barrel-water-mask.svg', barrelWaterMask());
+const barrelLevels = [0, 0.5, 1].map((level) =>
+  `<figure><img src="${dataUri(barrelPreview(level))}" width="120" height="160" alt=""><figcaption>${Math.round(level * 100)}%</figcaption></figure>`).join('');
 
 // Main-screen preview: lodge + beaver + HUD + palm panel, scaled from 390×844 pt.
 // Interface text is HTML, never part of the art.
@@ -116,6 +121,9 @@ ${rows}
 ${phone('adult', 'normal', '3 из 4 ладоней')}
 ${phone('baby', 'happy', '3 из 4 ладоней')}
 </div>
+<h2>Вода в хатке</h2>
+<p>Бутыль с водой: в приложении вода — отдельный слой под стеклом, высота по выпитым стаканам.</p>
+<div class="scenes" style="background:#f6dcc4;padding:16px;border-radius:16px">${barrelLevels}</div>
 <h2>«Что такое ладонь»</h2>
 <p>Для экрана знакомства: порция размером с ладонь — мясо, рыба, творог, три яйца. Подписи — в интерфейсе.</p>
 <img class="guide" src="${dataUri(palmGuideSvg)}" alt="Порции размером с ладонь">
