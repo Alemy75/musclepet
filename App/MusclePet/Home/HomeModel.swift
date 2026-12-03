@@ -117,7 +117,10 @@ final class HomeModel {
     func nextDayBoundary() -> Date {
         let next = store.today.adding(days: 1)
         let components = DateComponents(year: next.year, month: next.month, day: next.day, hour: store.clock.boundaryHour)
-        return store.clock.calendar.date(from: components) ?? Date().addingTimeInterval(3600)
+        // DayKey is a Gregorian date; the phone may use a Buddhist, Japanese or Persian calendar.
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = store.clock.calendar.timeZone
+        return gregorian.date(from: components) ?? Date().addingTimeInterval(3600)
     }
 
     // MARK: Private

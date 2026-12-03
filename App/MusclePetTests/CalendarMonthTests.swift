@@ -44,6 +44,18 @@ struct CalendarMonthTests {
         #expect(dayCells.first == day(2026, 3, 1) && dayCells.last == day(2026, 3, 31))
     }
 
+    @Test func titleIsGregorianInAnyLocale() {                  // final review #1
+        #expect(CalendarMonth.title(year: 2026, month: 12, locale: Locale(identifier: "ru_RU")).hasPrefix("Декабрь"))
+        #expect(CalendarMonth.title(year: 2026, month: 12, locale: Locale(identifier: "th_TH")).contains("2026"))
+        #expect(CalendarMonth.title(year: 2026, month: 12, locale: Locale(identifier: "fa_IR@calendar=persian")).contains("۲۰۲۶")
+                || CalendarMonth.title(year: 2026, month: 12, locale: Locale(identifier: "fa_IR@calendar=persian")).contains("2026"))
+    }
+
+    @Test func dayLabelIsGregorianInAnyLocale() {               // final review #1
+        #expect(CalendarMonth.dayLabel(DayKey(year: 2026, month: 12, day: 3), locale: Locale(identifier: "ru_RU")) == "3 декабря")
+        #expect(!CalendarMonth.dayLabel(DayKey(year: 2026, month: 12, day: 3), locale: Locale(identifier: "fa_IR@calendar=persian")).contains("۱۲"))
+    }
+
     @Test func zeroPalmDayIsEmpty() {
         let days = [day(2026, 12, 1): DayLog(palms: 0, goal: 2)]
         let cells = CalendarMonth.cells(year: 2026, month: 12, firstWeekday: 2, today: day(2026, 12, 3), days: days)

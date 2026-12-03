@@ -39,6 +39,26 @@ enum CalendarMonth {
         return cells
     }
 
+    /// "Декабрь 2026 г.": the month the grid shows, in the locale's language. Always the Gregorian
+    /// month, whatever calendar the phone uses, because the grid and the stored days are Gregorian.
+    static func title(year: Int, month: Int, locale: Locale) -> String {
+        let text = noon(DayKey(year: year, month: month, day: 1)).formatted(style(locale).month(.wide).year())
+        return text.prefix(1).uppercased(with: locale) + text.dropFirst()
+    }
+
+    /// "3 декабря": the VoiceOver name of a day cell, Gregorian like the grid.
+    static func dayLabel(_ day: DayKey, locale: Locale) -> String {
+        noon(day).formatted(style(locale).day().month(.wide))
+    }
+
+    private static func noon(_ day: DayKey) -> Date {
+        civil.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: 12)) ?? Date()
+    }
+
+    private static func style(_ locale: Locale) -> Date.FormatStyle {
+        Date.FormatStyle(locale: locale, calendar: civil, timeZone: civil.timeZone)
+    }
+
     private static func mark(_ day: DayKey, today: DayKey, days: [DayKey: DayLog]) -> DayMark {
         if day > today { return .future }
         guard let log = days[day], log.palms > 0 else { return .empty }

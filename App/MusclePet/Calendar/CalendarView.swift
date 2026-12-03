@@ -106,9 +106,7 @@ struct CalendarView: View {
     }
 
     private var title: String {
-        let date = DateComponents(calendar: Calendar.autoupdatingCurrent, year: year, month: month, day: 1).date ?? Date()
-        let text = date.formatted(.dateTime.month(.wide).year())
-        return text.prefix(1).capitalized + text.dropFirst()
+        CalendarMonth.title(year: year, month: month, locale: .autoupdatingCurrent)
     }
 
     private func shift(_ delta: Int) {
@@ -166,7 +164,6 @@ private struct DayCellView: View {
     }
 
     private func dateLabel(_ day: DayKey) -> String {
-        let date = DateComponents(calendar: Calendar.autoupdatingCurrent, year: day.year, month: day.month, day: day.day).date ?? Date()
-        return date.formatted(.dateTime.day().month(.wide))
+        CalendarMonth.dayLabel(day, locale: .autoupdatingCurrent)
     }
 }

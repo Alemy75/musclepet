@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Regenerates the Xcode project and runs the app tests on the first available
 # iPhone simulator. Prints the test summary; the full log goes to $LOG.
+# Extra arguments go to xcodebuild, e.g. `scripts/test-app.sh -only-testing:MusclePetTests`.
 #
 # A simulator that is still finishing its boot (first boots of a freshly installed
 # runtime take a while) can refuse to launch the test host with "Application failed
@@ -16,15 +17,15 @@ udid="${destination##*id=}"
 
 run_tests() {
   xcrun simctl bootstatus "$udid" -b > /dev/null 2>&1
-  xcodebuild test -project MusclePet.xcodeproj -scheme MusclePet -destination "$destination" > "$LOG" 2>&1
+  xcodebuild test -project MusclePet.xcodeproj -scheme MusclePet -destination "$destination" "$@" > "$LOG" 2>&1
 }
 
-run_tests
+run_tests "$@"
 status=$?
 for attempt in 2 3; do
   if [ $status -eq 0 ] || ! grep -q "failed preflight checks" "$LOG"; then break; fi
   echo "Симулятор занят (Busy), жду готовности и повторяю (попытка $attempt)…"
-  run_tests
+  run_tests "$@"
   status=$?
 done
 

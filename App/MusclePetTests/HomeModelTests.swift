@@ -98,6 +98,14 @@ struct HomeModelTests {
         #expect(night.nextDayBoundary() == at("2026-12-04 04:00"))
     }
 
+    @Test func nextBoundaryOnBuddhistPhoneCalendar() {           // final review #1
+        var buddhist = Calendar(identifier: .buddhist)
+        buddhist.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        let clock = TestClock(at("2026-12-03 23:00"))
+        let store = ProgressStore.inMemory(clock: DayClock(calendar: buddhist), now: { clock.now })
+        #expect(HomeModel(store: store).nextDayBoundary() == at("2026-12-04 04:00"))
+    }
+
     // MARK: Evolution and the ceiling question
 
     @Test func goalThenEvolution() {
