@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { drawBeaver, STAGES, MOODS } from './beaver.mjs';
 import { ICONS, ICON_LABELS } from './icons.mjs';
+import { lodge, LODGE_STAGE } from './scenes.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'placeholder');
 const write = (rel, content) => {
@@ -40,6 +41,23 @@ const iconCards = Object.entries(ICONS).map(([name, svg]) =>
   `<figure><div class="sizes">${[64, 32, 20].map((px) => `<img src="${dataUri(svg)}" width="${px}" height="${px}" alt="">`).join('')}</div>` +
   `<figcaption>${ICON_LABELS[name]}<br><code>${name}</code></figcaption></figure>`).join('\n');
 
+const lodgeSvg = lodge();
+write('scenes/lodge.svg', lodgeSvg);
+
+// Main-screen preview: lodge + beaver + HUD + palm panel, scaled from 390×844 pt.
+// Interface text is HTML, never part of the art.
+const k = 300 / 390;
+const beaverPt = 260;
+const beaverTop = LODGE_STAGE.feetY - beaverPt * (192 / 200);
+const palmsRow = [true, true, true, false]
+  .map((full) => `<img src="${dataUri(ICONS[full ? 'palm-full' : 'palm-empty'])}" width="34" height="34" alt="">`).join('');
+const phone = (stage, mood, palmsText) => `<div class="phone">
+  <img class="bg" src="${dataUri(lodgeSvg)}" alt="">
+  <div class="hud"><span><img src="${dataUri(ICONS.calendar)}" width="22" height="22" alt=""></span><span>Бобби · 12 <img src="${dataUri(ICONS['strength-day'])}" width="22" height="22" alt=""></span></div>
+  <img class="beaver" src="${dataUri(svgs[`${stage}-${mood}`])}" alt="" style="left:${(LODGE_STAGE.centerX - beaverPt / 2) * k}px;top:${beaverTop * k}px;width:${beaverPt * k}px">
+  <div class="panel"><div class="palms">${palmsRow}</div><div class="goal">${palmsText}</div><div class="btn">+ ладонь</div></div>
+</div>`;
+
 write('index.html', `<!doctype html>
 <html lang="ru">
 <head>
@@ -61,6 +79,17 @@ write('index.html', `<!doctype html>
   .sizes { display: flex; align-items: flex-end; gap: 8px; min-height: 64px; }
   figcaption { margin-top: 6px; font-size: 12px; color: #7a4b3a; }
   figcaption code { font-size: 11px; color: #a07a66; }
+  .scenes { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+  .lodge-alone { width: 300px; border-radius: 16px; border: 1px solid #f1dccd; display: block; }
+  .phone { position: relative; width: 300px; height: 649px; border: 8px solid #111; border-radius: 44px; overflow: hidden; }
+  .phone .bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .phone .beaver { position: absolute; height: auto; }
+  .phone .hud { position: absolute; top: 44px; left: 14px; right: 14px; display: flex; justify-content: space-between; }
+  .phone .hud span { display: flex; align-items: center; gap: 4px; background: #fff; border-radius: 20px; padding: 4px 10px; font: 700 13px -apple-system, sans-serif; color: #7a4b3a; }
+  .phone .panel { position: absolute; left: 14px; right: 14px; bottom: 18px; background: #fff; border-radius: 22px; padding: 12px; text-align: center; box-shadow: 0 2px 0 rgba(122,75,58,.12); }
+  .phone .palms { display: flex; justify-content: center; gap: 4px; }
+  .phone .goal { font: 600 13px -apple-system, sans-serif; color: #7a4b3a; margin: 6px 0 10px; }
+  .phone .btn { background: #ff8a65; color: #fff; border-radius: 14px; padding: 11px; font: 700 15px -apple-system, sans-serif; }
 </style>
 </head>
 <body>
@@ -72,6 +101,13 @@ write('index.html', `<!doctype html>
 ${rows}
 </tbody>
 </table>
+<h2>Хатка и главный экран</h2>
+<p>Фон отдельно и превью главного экрана. Подписи и кнопка — интерфейс, не часть картинки.</p>
+<div class="scenes">
+<img class="lodge-alone" src="${dataUri(lodgeSvg)}" alt="Хатка">
+${phone('adult', 'normal', '3 из 4 ладоней')}
+${phone('baby', 'happy', '3 из 4 ладоней')}
+</div>
 <h2>Иконки</h2>
 <p>Размеры 64, 32 и 20 точек: так они будут выглядеть в интерфейсе.</p>
 <div class="icons">
