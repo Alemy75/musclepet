@@ -45,6 +45,6 @@ app=DerivedData/Build/Products/Debug-iphoneos/MusclePet.app
 echo "Установка на iPhone…"
 xcrun devicectl device install app --device "$udid" "$app" > /dev/null
 echo "Запуск…"
-xcrun devicectl device process launch --device "$udid" "$bundle" > /dev/null \
+xcrun devicectl device process launch --device "$udid" "$bundle" > /dev/null 2>&1 \
   || echo "Установлено. Если не запустилось: на iPhone откройте Настройки → Основные → VPN и управление устройством и доверьте разработчику."
 echo "Готово."
