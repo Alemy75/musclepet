@@ -75,6 +75,13 @@ struct HomeModelTests {
         #expect(model.trigger?.animation == .eat)
     }
 
+    @Test func activationReturnsToToday() {              // final review #2
+        let (model, _, _) = model()
+        model.select(.yesterday)
+        model.onAppear()                                 // back from the background at lunch
+        #expect(model.dayChoice == .today)
+    }
+
     @Test func capDisablesButton() {                     // Review Focus 4
         let (model, _, _) = model()
         for _ in 0..<10 { model.addPalm() }

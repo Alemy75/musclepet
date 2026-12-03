@@ -31,7 +31,11 @@ final class HomeModel {
         self.store = store
     }
 
+    /// Called on appear and on every return to the foreground. "Yesterday" is for a quick
+    /// correction, so coming back always starts on today: lunch must never land in yesterday.
     func onAppear() {
+        dayChoice = .today
+        undoVisible = false
         store.ensureDayRecord(for: store.today)
         refresh()
         playPendingEvolutions()
