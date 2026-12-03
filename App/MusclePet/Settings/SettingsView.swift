@@ -26,8 +26,8 @@ struct SettingsView: View {
                         HStack {
                             Text(PalmWords.perDay(model.goal))
                             Spacer()
-                            stepButton("−", delta: -1, id: "settingsGoalDown", label: "Меньше")
-                            stepButton("+", delta: 1, id: "settingsGoalUp", label: "Больше")
+                            stepButton("−", id: "settingsGoalDown", label: "Меньше") { model.changeGoal(by: -1) }
+                            stepButton("+", id: "settingsGoalUp", label: "Больше") { model.changeGoal(by: 1) }
                         }
                         if model.goalChanged {
                             Text("С завтрашнего дня")
@@ -59,6 +59,21 @@ struct SettingsView: View {
                                     UIApplication.shared.open(url)
                                 }
                             }
+                        }
+                    }
+                }
+                if model.waterUnlocked {
+                    Section("Вода") {
+                        HStack {
+                            Text(WaterWords.perDay(model.waterGoal))
+                            Spacer()
+                            stepButton("−", id: "settingsWaterDown", label: "Меньше воды") { model.changeWaterGoal(by: -1) }
+                            stepButton("+", id: "settingsWaterUp", label: "Больше воды") { model.changeWaterGoal(by: 1) }
+                        }
+                        if model.waterGoalChanged {
+                            Text("С завтрашнего дня")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -106,8 +121,9 @@ struct SettingsView: View {
         }
     }
 
-    private func stepButton(_ title: String, delta: Int, id: String, label: LocalizedStringKey) -> some View {
-        Button { model.changeGoal(by: delta) } label: {
+    private func stepButton(_ title: String, id: String, label: LocalizedStringKey,
+                            action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             Text(title)
                 .font(.title3.bold())
                 .frame(minWidth: 44, minHeight: 44)

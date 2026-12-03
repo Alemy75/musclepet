@@ -42,6 +42,19 @@ struct DebugToolsTests {
         #expect(model.evolution != nil)
     }
 
+    @Test func debugUnlockWater() {                              // plan 7
+        let defaults = freshDefaults()
+        let store = ProgressStore.inMemory(clock: DayClock(calendar: calendar("Europe/Berlin")),
+                                           now: { at("2026-12-03 12:00") }, waterDefaults: defaults)
+        #expect(!store.isUnlocked(.water))
+        DebugTools.setUnlockWater(true, defaults: defaults)
+        #expect(store.isUnlocked(.water))
+        let model = HomeModel(store: store, defaults: freshDefaults())
+        model.onAppear()
+        #expect(model.waterUnlocked)
+        #expect(store.log(.water, on: store.today))
+    }
+
     @Test func debugTodayOffset() {
         let now = at("2026-12-03 09:30")
         let offset = DebugTools.offset(toReach: DayKey(year: 2026, month: 12, day: 15), from: now,

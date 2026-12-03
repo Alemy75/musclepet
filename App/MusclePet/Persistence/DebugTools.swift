@@ -8,6 +8,7 @@ import UserNotifications
 @MainActor
 enum DebugTools {
     nonisolated private static let offsetKey = "debugTimeOffset"
+    nonisolated private static let unlockWaterKey = "debugUnlockWater"
     /// Posted after a wipe or "show onboarding" so the root view re-reads the onboarding flag.
     nonisolated static let onboardingChanged = Notification.Name("debugOnboardingChanged")
 
@@ -52,6 +53,24 @@ enum DebugTools {
         store.completeOnboarding()
         store.seedStrengthDays(strengthDays)
         NotificationCenter.default.post(name: onboardingChanged, object: nil)
+    }
+
+    // MARK: Water (plan 7)
+
+    /// Water opens at any stage (to try it without growing a teen first).
+    nonisolated static func unlockWater(defaults: UserDefaults = AppGroup.defaults) -> Bool {
+        defaults.bool(forKey: unlockWaterKey)
+    }
+
+    nonisolated static func setUnlockWater(_ unlocked: Bool, defaults: UserDefaults = AppGroup.defaults) {
+        defaults.set(unlocked, forKey: unlockWaterKey)
+    }
+
+    /// Glasses up to today's water goal.
+    static func fillWater(_ store: ProgressStore) {
+        let goal = store.days(for: .water)[store.today]?.goal ?? store.waterGoalForNewDay()
+        while (store.days(for: .water)[store.today]?.palms ?? 0) < goal, store.log(.water, on: store.today) {}
+        NotificationCenter.default.post(name: onboardingChanged, object: nil)   // the home screen re-reads
     }
 
     static func showOnboarding(_ store: ProgressStore) {

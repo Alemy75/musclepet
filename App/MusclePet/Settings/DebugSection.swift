@@ -33,6 +33,11 @@ struct DebugSection: View {
                 ask("Заменить историю 29 днями силы?", confirm: "Да, заменить") { DebugTools.seed(store, strengthDays: 29) }
             }
             button("Показать знакомство", id: "debugShowOnboarding") { DebugTools.showOnboarding(store) }
+            button("Открыть воду", id: "debugUnlockWater") {
+                DebugTools.setUnlockWater(true)
+                NotificationCenter.default.post(name: DebugTools.onboardingChanged, object: nil)
+            }
+            button("Записать воду до нормы", id: "debugFillWater") { DebugTools.fillWater(store) }
             button("Напоминания через 5 секунд", id: "debugSampleReminders") {
                 let name = store.name
                 Task { await DebugTools.scheduleSampleReminders(name: name) }

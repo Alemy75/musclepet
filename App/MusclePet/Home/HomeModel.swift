@@ -13,6 +13,12 @@ struct EvolutionMoment: Equatable {
     let to: Stage
     /// The goal from tomorrow on.
     let nextGoal: Int
+
+    /// Goals this evolution opens (water with the teen, plan 7), even across a double jump.
+    var newGoals: [GoalID] {
+        let engine = ProgressEngine()
+        return GoalID.allCases.filter { engine.spec($0).unlockStage > from && engine.spec($0).unlockStage <= to }
+    }
 }
 
 /// State and actions of the home screen. Reads everything from `ProgressStore`,

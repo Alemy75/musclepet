@@ -20,6 +20,7 @@ final class EvolutionUITests: XCTestCase {
         XCTAssertTrue(evolution.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Бобби стал подростком!"].exists)
         XCTAssertTrue(app.staticTexts["Со следующего дня норма — 3 ладони"].exists)
+        XCTAssertTrue(app.staticTexts["Новая цель — вода: 6 стаканов в день"].exists)
         attach(app, "evolution-teen")
         // nothing under the evolution can be used, not even blind with VoiceOver (final review #2).
         // UI tests list elements hidden from VoiceOver too, so the check is that they are disabled.

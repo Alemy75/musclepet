@@ -125,6 +125,38 @@ struct SettingsModelTests {
         #expect(!onboarding.canContinue)
     }
 
+    @Test func waterGoalSettings() {                            // plan 7
+        let defaults = freshDefaults()
+        let store = ProgressStore.inMemory(clock: DayClock(calendar: calendar("Europe/Berlin")),
+                                           now: { at("2026-12-03 12:00") }, waterDefaults: defaults)
+        #expect(!SettingsModel(store: store, defaults: defaults).waterUnlocked)
+        store.markShown(.evolved(to: .teen))
+        let model = SettingsModel(store: store, defaults: defaults)
+        #expect(model.waterUnlocked)
+        #expect(model.waterGoal == 6)
+        model.changeWaterGoal(by: 1)
+        #expect(model.waterGoal == 7)
+        #expect(WaterSettings.goal(defaults: defaults) == 7)
+        for _ in 0..<5 { model.changeWaterGoal(by: 1) }
+        #expect(model.waterGoal == 10)
+        for _ in 0..<9 { model.changeWaterGoal(by: -1) }
+        #expect(model.waterGoal == 4)
+    }
+
+    @Test func waterGoalHintWhenTodayStarted() {                 // plan 7 Review Focus 3
+        let defaults = freshDefaults()
+        let store = ProgressStore.inMemory(clock: DayClock(calendar: calendar("Europe/Berlin")),
+                                           now: { at("2026-12-03 12:00") }, waterDefaults: defaults)
+        store.markShown(.evolved(to: .teen))
+        let fresh = SettingsModel(store: store, defaults: defaults)
+        fresh.changeWaterGoal(by: 1)
+        #expect(!fresh.waterGoalChanged)                          // no glass today: the new goal is today's
+        store.log(.water, on: store.today)
+        let started = SettingsModel(store: store, defaults: defaults)
+        started.changeWaterGoal(by: 1)
+        #expect(started.waterGoalChanged)                         // today keeps its goal: "С завтрашнего дня"
+    }
+
     @Test func hapticsDefaultOn() {
         let defaults = freshDefaults()
         let model = SettingsModel(store: berlinStore(TestClock(at("2026-12-03 12:00"))), defaults: defaults)

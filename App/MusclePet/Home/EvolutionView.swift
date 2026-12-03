@@ -6,6 +6,8 @@ import SwiftUI
 struct EvolutionView: View {
     let moment: EvolutionMoment
     let name: String
+    /// The water goal announced when the evolution opens water.
+    var waterGoal = 6
     let onDone: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -63,6 +65,19 @@ struct EvolutionView: View {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Color.ink)
                 .fixedSize(horizontal: false, vertical: true)
+            if moment.newGoals.contains(.water) {
+                HStack(spacing: 8) {
+                    Image("icon-glass-full")
+                        .resizable()
+                        .frame(width: 28, height: 28)
+                        .accessibilityHidden(true)
+                    Text("Новая цель — вода: \(WaterWords.perDay(waterGoal))")
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(Color.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
         .frame(maxWidth: .infinity)
     }

@@ -94,7 +94,8 @@ struct HomeView: View {
         }
         .overlay {
             if let moment = shownEvolution {
-                EvolutionView(moment: moment, name: model.name, onDone: model.finishEvolution)
+                EvolutionView(moment: moment, name: model.name, waterGoal: model.store.waterGoalForNewDay(),
+                              onDone: model.finishEvolution)
                     .transition(.opacity)
             }
         }

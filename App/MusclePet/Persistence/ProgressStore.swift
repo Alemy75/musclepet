@@ -130,7 +130,10 @@ final class ProgressStore {
 
     /// A goal is open once the user has seen its stage.
     func isUnlocked(_ goal: GoalID) -> Bool {
-        engine.isUnlocked(goal, profile: profile())
+        #if DEBUG
+        if goal == .water, DebugTools.unlockWater(defaults: waterDefaults) { return true }
+        #endif
+        return engine.isUnlocked(goal, profile: profile())
     }
 
     /// Logs one entry of `goal` (a palm or a glass) on today or yesterday.

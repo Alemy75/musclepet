@@ -231,6 +231,18 @@ struct HomeModelTests {
         #expect(model.barrelLevel == 1)                         // over the goal stays full, never overflows
     }
 
+    @Test func teenEvolutionAnnouncesWater() {
+        #expect(EvolutionMoment(from: .baby, to: .teen, nextGoal: 3).newGoals == [.water])
+        #expect(EvolutionMoment(from: .teen, to: .adult, nextGoal: 4).newGoals == [])
+        #expect(EvolutionMoment(from: .baby, to: .adult, nextGoal: 4).newGoals == [.water])
+    }
+
+    @Test func waterPerDayWords() {
+        #expect(WaterWords.perDay(4) == "4 стакана в день")
+        #expect(WaterWords.perDay(6) == "6 стаканов в день")
+        #expect(WaterWords.perDay(1) == "1 стакан в день")
+    }
+
     // MARK: Evolution and the ceiling question
 
     @Test func goalThenEvolution() {
