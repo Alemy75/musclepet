@@ -36,6 +36,12 @@ final class ProgressStore {
         return try ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: inMemory))
     }
 
+    /// The clock the app uses in production. `autoupdatingCurrent` follows time-zone changes
+    /// while the app stays suspended (a trip abroad), unlike a captured `.current`.
+    static func systemClock() -> DayClock {
+        DayClock(calendar: .autoupdatingCurrent)
+    }
+
     /// Deletes the on-disk store (UI tests start from a clean state with `-resetData`).
     static func deletePersistentStore() {
         for suffix in ["", "-shm", "-wal"] {

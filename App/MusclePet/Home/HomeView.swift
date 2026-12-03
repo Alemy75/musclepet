@@ -44,6 +44,10 @@ struct HomeView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { model.onAppear() }
         }
+        // midnight, daylight-saving and time-zone changes
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            model.onAppear()
+        }
     }
 
     private var hud: some View {

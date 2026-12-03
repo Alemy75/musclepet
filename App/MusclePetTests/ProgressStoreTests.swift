@@ -69,6 +69,17 @@ struct ProgressStoreTests {
         #expect(days[DayKey(year: 2026, month: 12, day: 4)] == nil)
     }
 
+    @Test func systemClockFollowsTimeZoneChanges() {             // final review #1
+        let saved = NSTimeZone.default
+        defer { NSTimeZone.default = saved }
+        NSTimeZone.default = TimeZone(identifier: "Europe/Berlin")!
+        let clock = ProgressStore.systemClock()
+        let instant = at("2026-12-03 23:00")
+        #expect(clock.dayKey(for: instant) == DayKey(year: 2026, month: 12, day: 3))
+        NSTimeZone.default = TimeZone(identifier: "Asia/Tokyo")!      // flew to Tokyo, app stayed suspended
+        #expect(clock.dayKey(for: instant) == DayKey(year: 2026, month: 12, day: 4))
+    }
+
     @Test func unknownShownEventIsIgnored() throws {
         let clock = TestClock(at("2026-12-03 12:00"))
         let store = berlinStore(clock)

@@ -14,7 +14,7 @@ struct MusclePetApp: App {
         // Fall back to memory rather than crash if the store cannot be opened.
         let container = (try? ProgressStore.makeContainer(inMemory: false))
             ?? (try! ProgressStore.makeContainer(inMemory: true))
-        let store = ProgressStore(context: container.mainContext, clock: DayClock(calendar: .current))
+        let store = ProgressStore(context: container.mainContext, clock: ProgressStore.systemClock())
         self.container = container
         _model = State(initialValue: HomeModel(store: store))
     }
