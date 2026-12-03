@@ -22,6 +22,16 @@ struct DayClockTests {
         #expect(clock.dayKey(for: at("2026-10-25 04:00", berlinCalendar())) == d(2026, 10, 25))
     }
 
+    @Test func nonGregorianPhoneCalendarStillGivesGregorianDays() {   // final review #2
+        for id in [Calendar.Identifier.persian, .buddhist, .japanese] {
+            var phoneCalendar = Calendar(identifier: id)
+            phoneCalendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
+            let clock = DayClock(calendar: phoneCalendar)
+            #expect(clock.dayKey(for: at("2026-10-23 12:00", berlinCalendar())) == d(2026, 10, 23))
+            #expect(clock.dayKey(for: at("2028-03-01 03:00", berlinCalendar())) == d(2028, 2, 29))
+        }
+    }
+
     @Test func dayArithmetic() {
         #expect(d(2026, 3, 1).adding(days: -1) == d(2026, 2, 28))
         #expect(d(2026, 12, 31).adding(days: 1) == d(2027, 1, 1))

@@ -13,9 +13,13 @@ public struct DayClock: Sendable {
     }
 
     public func dayKey(for date: Date) -> DayKey {
+        // DayKey is a Gregorian civil date. The phone may use a Persian, Buddhist or
+        // Japanese calendar, so take only the time zone from the given calendar.
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
         // Read wall-clock components instead of shifting the instant by N hours:
         // a fixed shift lands on the wrong day around daylight-saving changes.
-        let c = calendar.dateComponents([.year, .month, .day, .hour], from: date)
+        let c = gregorian.dateComponents([.year, .month, .day, .hour], from: date)
         let calendarDay = DayKey(year: c.year!, month: c.month!, day: c.day!)
         return c.hour! < boundaryHour ? calendarDay.adding(days: -1) : calendarDay
     }

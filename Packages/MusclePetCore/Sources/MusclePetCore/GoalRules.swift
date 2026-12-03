@@ -38,13 +38,29 @@ extension ProgressEngine {
         days.filter { $0.key < day && isStrengthDay($0.value) }.count
     }
 
-    /// Goal of a specific day: the goal stored for it, or, for a day without a
-    /// record (e.g. a back-filled yesterday), the goal the history before it implies.
-    public func goalForDay(_ day: DayKey, days: [DayKey: DayLog], profile: ProfileState) -> Int {
+    /// Goal of a specific day.
+    /// - A day with a record keeps the goal fixed at its start.
+    /// - Today (or later) without a record is a new day: the current profile applies
+    ///   (stage reached, manual goal).
+    /// - A past day without a record (a back-filled yesterday) gets only what the
+    ///   history before it implies: the goal of the previous recorded day, or the new
+    ///   stage's default if a threshold was crossed in between. Today's stage or manual
+    ///   goal never leaks backwards (design §5.2: changes apply from the next day).
+    public func goalForDay(_ day: DayKey, today: DayKey, days: [DayKey: DayLog], profile: ProfileState) -> Int {
         if let stored = days[day] { return stored.goal }
-        let stageThen = max(profile.highestStage,
-                            stage(forStrengthDays: strengthDays(in: days, before: day)))
-        return goalForNewDay(stage: stageThen, goalOverride: profile.goalOverride)
+        let stageByHistory = stage(forStrengthDays: strengthDays(in: days, before: day))
+        if day >= today {
+            return goalForNewDay(stage: max(profile.highestStage, stageByHistory),
+                                 goalOverride: profile.goalOverride)
+        }
+        guard let previousDay = days.keys.filter({ $0 < day }).max(),
+              let previous = days[previousDay] else {
+            return goalForNewDay(stage: stageByHistory, goalOverride: nil)
+        }
+        let stageAtPrevious = stage(forStrengthDays: strengthDays(in: days, before: previousDay))
+        return stageByHistory > stageAtPrevious
+            ? goalForNewDay(stage: stageByHistory, goalOverride: nil)
+            : previous.goal
     }
 
     /// Stage right now. Never below the highest stage already reached.

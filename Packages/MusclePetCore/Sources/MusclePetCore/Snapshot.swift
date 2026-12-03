@@ -30,7 +30,7 @@ public enum PetReaction: Sendable, Equatable {
 
 extension ProgressEngine {
     public func snapshot(today: DayKey, days: [DayKey: DayLog], profile: ProfileState) -> ProgressSnapshot {
-        let todayGoal = goalForDay(today, days: days, profile: profile)
+        let todayGoal = goalForDay(today, today: today, days: days, profile: profile)
         return ProgressSnapshot(
             today: today,
             todayPalms: days[today]?.palms ?? 0,

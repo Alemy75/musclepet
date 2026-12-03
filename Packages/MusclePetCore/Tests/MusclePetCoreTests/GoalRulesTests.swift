@@ -46,7 +46,7 @@ struct GoalRulesTests {
     @Test func storedGoalWins() {
         let p = ProfileState(createdDay: d(2026, 1, 1), highestStage: .adult)
         let days = [d(2026, 12, 3): DayLog(palms: 0, goal: 3)]
-        #expect(ProgressEngine().goalForDay(d(2026, 12, 3), days: days, profile: p) == 3)
+        #expect(ProgressEngine().goalForDay(d(2026, 12, 3), today: d(2026, 12, 3), days: days, profile: p) == 3)
     }
 
     @Test func backfilledYesterdayUsesHistoryBeforeIt() {   // Review Focus 1
@@ -55,7 +55,39 @@ struct GoalRulesTests {
         for i in 1...6 { days[d(2026, 11, i)] = DayLog(palms: 2, goal: 2) }
         days[d(2026, 12, 3)] = DayLog(palms: 2, goal: 2)
         let p = ProfileState(createdDay: d(2026, 11, 1))
-        #expect(ProgressEngine().goalForDay(d(2026, 12, 2), days: days, profile: p) == 2)
+        #expect(ProgressEngine().goalForDay(d(2026, 12, 2), today: d(2026, 12, 3), days: days, profile: p) == 2)
+    }
+
+    @Test func backfillAfterShownEvolutionKeepsOldGoal() {   // final review #1
+        let e = ProgressEngine()
+        var days: [DayKey: DayLog] = [:]
+        for i in 1...6 { days[d(2026, 11, i)] = DayLog(palms: 2, goal: 2) }
+        days[d(2026, 12, 3)] = DayLog(palms: 2, goal: 2)
+        let p = e.markShown(.evolved(to: .teen), profile: ProfileState(createdDay: d(2026, 11, 1)))
+        #expect(e.goalForDay(d(2026, 12, 2), today: d(2026, 12, 3), days: days, profile: p) == 2)
+    }
+
+    @Test func backfillIgnoresManualGoalSetToday() {          // final review #1
+        var days: [DayKey: DayLog] = [:]
+        for i in 0..<30 { days[d(2026, 1, 1).adding(days: i)] = DayLog(palms: 2, goal: 2) }
+        days[d(2026, 12, 1)] = DayLog(palms: 4, goal: 4)
+        days[d(2026, 12, 3)] = DayLog(palms: 0, goal: 4)
+        let p = ProfileState(createdDay: d(2026, 1, 1), highestStage: .adult, goalOverride: 6)
+        #expect(ProgressEngine().goalForDay(d(2026, 12, 2), today: d(2026, 12, 3), days: days, profile: p) == 4)
+    }
+
+    @Test func backfillDayAfterThresholdGetsNewStageGoal() {
+        // Nov 1–7 are strength days (teen after Nov 7); Nov 8 back-filled → teen goal 3
+        var days: [DayKey: DayLog] = [:]
+        for i in 1...7 { days[d(2026, 11, i)] = DayLog(palms: 2, goal: 2) }
+        days[d(2026, 11, 9)] = DayLog(palms: 0, goal: 3)
+        let p = ProfileState(createdDay: d(2026, 11, 1), highestStage: .teen)
+        #expect(ProgressEngine().goalForDay(d(2026, 11, 8), today: d(2026, 11, 9), days: days, profile: p) == 3)
+    }
+
+    @Test func newDayUsesCurrentProfile() {
+        let p = ProfileState(createdDay: d(2026, 1, 1), highestStage: .adult, goalOverride: 6)
+        #expect(ProgressEngine().goalForDay(d(2026, 12, 3), today: d(2026, 12, 3), days: [:], profile: p) == 6)
     }
 
     @Test func stageNeverDrops() {
