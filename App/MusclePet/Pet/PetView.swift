@@ -37,10 +37,12 @@ struct PetView: View {
     @State private var grow: CGFloat = 1
 
     var body: some View {
+        // Reduce Motion can change while the app runs: breathing follows it at once.
+        let breathe = breathing && !reduceMotion
         Image(ArtName.beaver(shownStage ?? stage, mood))
             .resizable()
             .scaledToFit()
-            .scaleEffect(x: (breathing ? 1.02 : 1) / squash, y: (breathing ? 0.98 : 1) * squash, anchor: .bottom)
+            .scaleEffect(x: (breathe ? 1.02 : 1) / squash, y: (breathe ? 0.98 : 1) * squash, anchor: .bottom)
             .scaleEffect(grow, anchor: .bottom)
             .rotationEffect(.degrees(tilt), anchor: .bottom)
             .offset(y: hop)
@@ -58,6 +60,11 @@ struct PetView: View {
             .onChange(of: trigger) { _, newTrigger in
                 if let newTrigger { play(newTrigger.animation) }
             }
+            .onChange(of: reduceMotion) { _, reduced in
+                guard !reduced else { return }
+                breathing = false
+                withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { breathing = true }
+            }
     }
 
     private func play(_ animation: PetAnimation) {
@@ -67,6 +74,10 @@ struct PetView: View {
         }
         guard !reduceMotion else { return }
         Task { @MainActor in
+            // let the palm fly to the beaver first (home screen, ~0.45 s); evolution has its own timing
+            if case .evolve = animation {} else {
+                try? await Task.sleep(for: .milliseconds(380))
+            }
             switch animation {
             case .eat:
                 withAnimation(.easeOut(duration: 0.12)) { squash = 0.9 }

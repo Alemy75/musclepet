@@ -12,6 +12,8 @@ struct PalmPanel: View {
     let model: HomeModel
     @State private var hideUndoTask: Task<Void, Never>?
     @AppStorage(SettingsModel.hapticsKey) private var hapticsEnabled = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var glow = false
 
     var body: some View {
         VStack(spacing: 10) {
@@ -28,6 +30,7 @@ struct PalmPanel: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.ink)
                     .accessibilityIdentifier("palmsCount")
+                    .accessibilityActions { undoAction }
                 Spacer(minLength: 8)
                 if model.undoVisible && model.canUndo {
                     Button(action: model.undo) {
@@ -59,6 +62,7 @@ struct PalmPanel: View {
             .opacity(model.canLog ? 1 : 0.5)
             .accessibilityLabel("Записать ладонь белка, \(model.selectedPalms) из \(model.selectedGoal)")
             .accessibilityIdentifier("addPalm")
+            .accessibilityActions { undoAction }
         }
         .padding(14)
         .accessibilityElement(children: .contain)
@@ -76,8 +80,17 @@ struct PalmPanel: View {
         .animation(.easeInOut(duration: 0.2), value: model.undoVisible)
     }
 
+    /// Undo without the 5-second button: a VoiceOver action on the count and on "+ palm".
+    @ViewBuilder
+    private var undoAction: some View {
+        if model.canUndo {
+            Button("Отменить последнюю ладонь") { model.undo() }
+        }
+    }
+
     /// One icon per palm of the goal, plus any palms logged over the goal. Icons are up to
     /// 32 pt and shrink to fit (10 palms on a 375 pt phone), so the card never grows past the screen.
+    /// Hidden from VoiceOver: the count next to it already says the same.
     private var palmsRow: some View {
         HStack(spacing: 4) {
             ForEach(0..<max(model.selectedGoal, model.selectedPalms), id: \.self) { index in
@@ -88,10 +101,21 @@ struct PalmPanel: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(model.selectedPalms) из \(model.selectedGoal) ладоней")
+        // the goal is reached: a short warm glow (design §6.2)
+        .scaleEffect(glow && !reduceMotion ? 1.08 : 1)
+        .shadow(color: Color(red: 1.0, green: 0.83, blue: 0.43).opacity(glow ? 0.9 : 0), radius: glow ? 10 : 0)
+        .accessibilityHidden(true)
         .onLongPressGesture {
             if model.canUndo { model.undo() }
+        }
+        .onChange(of: model.trigger) { _, trigger in
+            guard trigger?.animation == .celebrate else { return }
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(380))
+                withAnimation(.easeOut(duration: 0.25)) { glow = true }
+                try? await Task.sleep(for: .milliseconds(900))
+                withAnimation(.easeIn(duration: 0.4)) { glow = false }
+            }
         }
     }
 

@@ -13,6 +13,10 @@ struct HomeView: View {
     @State private var shownEvolution: EvolutionMoment?
     @State private var showCalendar = false
     @State private var showSettings = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The palm flying from the panel to the beaver after a log (one at a time).
+    @State private var flightID: Int?
+    @State private var flightLanded = false
 
     /// Lodge art is 390×844 pt; the beaver (260 pt wide) stands with its feet on the rug at (195, 600).
     private static let artSize = CGSize(width: 390, height: 844)
@@ -31,6 +35,8 @@ struct HomeView: View {
             let feetY = min(origin.y + Self.feet.y * scale, panelTop - 12)
             let fitsBetween = (feetY - (hudBottom + 8)) / Self.feetFraction
             let width = max(60, min(Self.beaverWidth * scale, fitsBetween))
+            let beaverCenter = CGPoint(x: origin.x + Self.feet.x * scale, y: feetY - width * (Self.feetFraction - 0.5))
+            let palmsRow = CGPoint(x: geo.size.width / 2, y: panelTop + 72)
             ZStack {
                 Image("lodge")
                     .resizable()
@@ -38,8 +44,19 @@ struct HomeView: View {
                     .frame(width: geo.size.width, height: geo.size.height)
                     .clipped()
                 PetView(stage: model.displayStage, mood: model.mood, trigger: model.trigger)
+                    .accessibilityLabel(PetDescription.accessibilityLabel(name: model.name, stage: model.displayStage, mood: model.mood))
                     .frame(width: width, height: width)
-                    .position(x: origin.x + Self.feet.x * scale, y: feetY - width * (Self.feetFraction - 0.5))
+                    .position(beaverCenter)
+                if flightID != nil {
+                    Image("icon-palm-full")
+                        .resizable()
+                        .frame(width: 34, height: 34)
+                        .scaleEffect(flightLanded ? 0.45 : 1)
+                        .opacity(flightLanded ? 0 : 1)
+                        .position(flightLanded ? beaverCenter : palmsRow)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             }
         }
         .ignoresSafeArea()
@@ -81,6 +98,28 @@ struct HomeView: View {
         // midnight, daylight-saving and time-zone changes
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             model.onAppear()
+        }
+        // the app day changes at 04:00, even while the screen stays open
+        .task(id: model.today) {
+            let wait = model.nextDayBoundary().timeIntervalSinceNow
+            guard wait > 0 else { return }
+            try? await Task.sleep(for: .seconds(wait + 1))
+            guard !Task.isCancelled else { return }
+            model.onAppear()
+        }
+        .onChange(of: model.logCount) { _, count in flyPalm(count) }
+    }
+
+    /// The logged palm flies from the panel into the beaver, then the beaver eats.
+    private func flyPalm(_ id: Int) {
+        guard !reduceMotion else { return }
+        flightLanded = false
+        flightID = id
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(20))       // let the palm appear at its start first
+            withAnimation(.easeIn(duration: 0.45)) { flightLanded = true }
+            try? await Task.sleep(for: .milliseconds(500))
+            if flightID == id { flightID = nil }
         }
     }
 

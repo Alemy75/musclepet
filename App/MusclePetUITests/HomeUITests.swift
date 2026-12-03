@@ -17,6 +17,7 @@ final class HomeUITests: XCTestCase {
         let count = app.staticTexts["palmsCount"]
         XCTAssertTrue(add.waitForExistence(timeout: 15))
         XCTAssertEqual(count.label, "0 из 2 ладоней")
+        XCTAssertEqual(app.images["beaver"].label, "Бобби, малыш, ждёт")      // VoiceOver hears stage and mood
         attach(app, "1-fresh")
 
         add.tap()
