@@ -1,0 +1,77 @@
+import MusclePetCore
+import SwiftUI
+
+/// The main screen: the lodge, the beaver on its rug, the name and strength days on top,
+/// the palm panel at the bottom (design §6.2).
+struct HomeView: View {
+    let model: HomeModel
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var panelTop: CGFloat = .infinity
+
+    /// Lodge art is 390×844 pt; the beaver (260 pt wide) stands with its feet on the rug at (195, 600).
+    private static let artSize = CGSize(width: 390, height: 844)
+    private static let feet = CGPoint(x: 195, y: 600)
+    private static let beaverWidth: CGFloat = 260
+    /// Feet sit at 192/200 of the beaver art's height.
+    private static let feetFraction: CGFloat = 192 / 200
+
+    var body: some View {
+        GeometryReader { geo in
+            let scale = max(geo.size.width / Self.artSize.width, geo.size.height / Self.artSize.height)
+            let origin = CGPoint(x: (geo.size.width - Self.artSize.width * scale) / 2,
+                                 y: (geo.size.height - Self.artSize.height * scale) / 2)
+            let width = Self.beaverWidth * scale
+            // On short screens the panel would cover the rug: then the beaver stands just above the panel.
+            let feetY = min(origin.y + Self.feet.y * scale, panelTop - 12)
+            ZStack {
+                Image("lodge")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .clipped()
+                PetView(stage: model.displayStage, mood: model.mood, trigger: model.trigger)
+                    .frame(width: width, height: width)
+                    .position(x: origin.x + Self.feet.x * scale, y: feetY - width * (Self.feetFraction - 0.5))
+            }
+        }
+        .ignoresSafeArea()
+        .overlay(alignment: .top) { hud }
+        .overlay(alignment: .bottom) {
+            PalmPanel(model: model)
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { panelTop = $0 }
+        }
+        .onAppear(perform: model.onAppear)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { model.onAppear() }
+        }
+    }
+
+    private var hud: some View {
+        HStack {
+            Image("icon-calendar")
+                .resizable()
+                .frame(width: 22, height: 22)
+                .padding(8)
+                .background(.white, in: Capsule())
+                .opacity(0.6)                       // the calendar arrives in plan 3
+                .accessibilityHidden(true)
+            Spacer()
+            HStack(spacing: 6) {
+                Text("\(model.name) · \(model.strengthDays)")
+                    .font(.subheadline.weight(.bold))
+                Image("icon-strength-day")
+                    .resizable()
+                    .frame(width: 22, height: 22)
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(Color.ink)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(.white, in: Capsule())
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("\(model.name), дней силы: \(model.strengthDays)")
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 4)
+    }
+}

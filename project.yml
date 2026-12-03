@@ -36,7 +36,15 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
+  MusclePetUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [App/MusclePetUITests]
+    dependencies: [{ target: MusclePet }]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
   MusclePet:
-    build: { targets: { MusclePet: all, MusclePetTests: [test] } }
-    test: { targets: [MusclePetTests] }
+    build: { targets: { MusclePet: all, MusclePetTests: [test], MusclePetUITests: [test] } }
+    test: { targets: [MusclePetTests, MusclePetUITests] }

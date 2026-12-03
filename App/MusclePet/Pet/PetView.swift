@@ -20,6 +20,78 @@ struct PetTrigger: Equatable {
     }
 }
 
+/// The placeholder beaver: the art for its stage and mood, always breathing, plus one-shot
+/// animations. Same input as the future Rive view (design §9.4): stage, mood, trigger.
+struct PetView: View {
+    let stage: Stage
+    let mood: Mood
+    let trigger: PetTrigger?
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The stage on screen. It only jumps ahead through the evolution animation.
+    @State private var shownStage: Stage?
+    @State private var breathing = false
+    @State private var hop: CGFloat = 0
+    @State private var squash: CGFloat = 1
+    @State private var tilt: Double = 0
+    @State private var grow: CGFloat = 1
+
+    var body: some View {
+        Image(ArtName.beaver(shownStage ?? stage, mood))
+            .resizable()
+            .scaledToFit()
+            .scaleEffect(x: (breathing ? 1.02 : 1) / squash, y: (breathing ? 0.98 : 1) * squash, anchor: .bottom)
+            .scaleEffect(grow, anchor: .bottom)
+            .rotationEffect(.degrees(tilt), anchor: .bottom)
+            .offset(y: hop)
+            .accessibilityHidden(true)
+            .onAppear {
+                if shownStage == nil { shownStage = stage }
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { breathing = true }
+            }
+            .onChange(of: stage) { _, newStage in
+                if case .evolve(let target) = trigger?.animation, target == newStage { return }
+                shownStage = newStage
+            }
+            .onChange(of: trigger) { _, newTrigger in
+                if let newTrigger { play(newTrigger.animation) }
+            }
+    }
+
+    private func play(_ animation: PetAnimation) {
+        if case .evolve(let target) = animation, reduceMotion {
+            shownStage = target
+            return
+        }
+        guard !reduceMotion else { return }
+        Task { @MainActor in
+            switch animation {
+            case .eat:
+                withAnimation(.easeOut(duration: 0.12)) { squash = 0.9 }
+                try? await Task.sleep(for: .milliseconds(120))
+                withAnimation(.spring(response: 0.25, dampingFraction: 0.5)) { squash = 1; hop = -8 }
+                try? await Task.sleep(for: .milliseconds(180))
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { hop = 0 }
+            case .celebrate:
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { hop = -36; tilt = -4 }
+                try? await Task.sleep(for: .milliseconds(260))
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.55)) { hop = 0; tilt = 0 }
+            case .welcomeBack:
+                for angle in [-8.0, 8, -5, 0] {
+                    withAnimation(.easeInOut(duration: 0.14)) { tilt = angle }
+                    try? await Task.sleep(for: .milliseconds(140))
+                }
+            case .evolve(let target):
+                withAnimation(.easeIn(duration: 0.35)) { grow = 1.18 }
+                try? await Task.sleep(for: .milliseconds(350))
+                shownStage = target
+                withAnimation(.spring(response: 0.45, dampingFraction: 0.5)) { grow = 1 }
+            }
+        }
+    }
+}
+
 /// Names of the placeholder art in the asset catalog (generated from Art/placeholder).
 enum ArtName {
     static func beaver(_ stage: Stage, _ mood: Mood) -> String {

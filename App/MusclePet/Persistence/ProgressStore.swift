@@ -28,8 +28,19 @@ final class ProgressStore {
     }
 
     static func makeContainer(inMemory: Bool) throws -> ModelContainer {
+        if !inMemory {
+            // The default store lives in Application Support, which does not exist on first launch.
+            try FileManager.default.createDirectory(at: .applicationSupportDirectory, withIntermediateDirectories: true)
+        }
         let schema = Schema([PalmEntry.self, DayRecord.self, PetProfileRecord.self])
         return try ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: inMemory))
+    }
+
+    /// Deletes the on-disk store (UI tests start from a clean state with `-resetData`).
+    static func deletePersistentStore() {
+        for suffix in ["", "-shm", "-wal"] {
+            try? FileManager.default.removeItem(at: URL.applicationSupportDirectory.appending(path: "default.store\(suffix)"))
+        }
     }
 
     static func inMemory(clock: DayClock, now: @escaping () -> Date) -> ProgressStore {
