@@ -21,6 +21,9 @@ struct EvolutionMoment: Equatable {
 @Observable
 final class HomeModel {
     let store: ProgressStore
+    private let analytics: AnalyticsSink
+    private let defaults: UserDefaults
+    private static let strengthDaysSentKey = "analyticsStrengthDaysSent"
 
     private(set) var name = ""
     private(set) var strengthDays = 0
@@ -43,7 +46,9 @@ final class HomeModel {
     private(set) var askingCeiling = false
     private(set) var currentGoalForQuestion = 4
 
-    init(store: ProgressStore) {
+    init(store: ProgressStore, analytics: AnalyticsSink = LogSink(), defaults: UserDefaults = AppGroup.defaults) {
+        self.analytics = analytics
+        self.defaults = defaults
         self.store = store
         self.today = store.today
         refresh()                                        // the first frame shows real data
@@ -76,6 +81,8 @@ final class HomeModel {
             return
         }
         logCount += 1
+        analytics.send(.palmLogged(yesterday: dayChoice == .yesterday))
+        if let log = store.days()[day], log.palms == log.goal { sendStrengthDay(day) }
         let after = store.snapshot()
         undoVisible = true
         refresh()
@@ -87,7 +94,7 @@ final class HomeModel {
     }
 
     func undo() {
-        store.undoPalm(on: selectedDay(today: store.today))
+        if store.undoPalm(on: selectedDay(today: store.today)) { analytics.send(.palmUndone) }
         undoVisible = false
         refresh()
     }
@@ -103,12 +110,14 @@ final class HomeModel {
             store.markShown(.evolved(to: stage))
         }
         evolution = nil
+        analytics.send(.stageReached(moment.to))
         refresh()
         presentPendingEvents()                           // the ceiling question may be next
     }
 
     func answerCeiling(_ answer: CeilingAnswer) {
         store.answerCeiling(answer)
+        analytics.send(.ceilingAnswer(answer))
         askingCeiling = false
         refresh()
     }
@@ -124,6 +133,15 @@ final class HomeModel {
     }
 
     // MARK: Private
+
+    /// Once per app day, even after undo and a new log; the last 7 days are remembered.
+    private func sendStrengthDay(_ day: DayKey) {
+        var sent = defaults.array(forKey: Self.strengthDaysSentKey) as? [Int] ?? []
+        guard !sent.contains(day.number) else { return }
+        analytics.send(.strengthDay)
+        sent.append(day.number)
+        defaults.set(Array(sent.suffix(7)), forKey: Self.strengthDaysSentKey)
+    }
 
     private func selectedDay(today: DayKey) -> DayKey {
         dayChoice == .today ? today : today.adding(days: -1)

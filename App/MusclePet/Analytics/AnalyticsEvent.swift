@@ -1,0 +1,68 @@
+import MusclePetCore
+
+/// The only events the app sends (design §12.1). Parameters are limited to `day`, `stage`,
+/// `answer` and `kind`: never the beaver's name, palm counts or times.
+enum AnalyticsEvent: Equatable {
+    case onboardingCompleted
+    case appOpen
+    case palmLogged(yesterday: Bool)
+    case palmUndone
+    /// The day's goal was reached; once per app day.
+    case strengthDay
+    /// The user saw the evolution to this stage.
+    case stageReached(Stage)
+    case ceilingAnswer(CeilingAnswer)
+    case reminderOpened(ReminderKind)
+
+    var name: String {
+        switch self {
+        case .onboardingCompleted: "onboarding_completed"
+        case .appOpen: "app_open"
+        case .palmLogged: "palm_logged"
+        case .palmUndone: "palm_undone"
+        case .strengthDay: "strength_day"
+        case .stageReached: "stage_reached"
+        case .ceilingAnswer: "ceiling_answer"
+        case .reminderOpened: "reminder_opened"
+        }
+    }
+
+    var parameters: [String: String] {
+        switch self {
+        case .palmLogged(let yesterday):
+            ["day": yesterday ? "yesterday" : "today"]
+        case .stageReached(let stage):
+            ["stage": Self.value(stage)]
+        case .ceilingAnswer(let answer):
+            ["answer": Self.value(answer)]
+        case .reminderOpened(let kind):
+            ["kind": Self.value(kind)]
+        case .onboardingCompleted, .appOpen, .palmUndone, .strengthDay:
+            [:]
+        }
+    }
+
+    private static func value(_ stage: Stage) -> String {
+        switch stage {
+        case .baby: "baby"
+        case .teen: "teen"
+        case .adult: "adult"
+        }
+    }
+
+    private static func value(_ answer: CeilingAnswer) -> String {
+        switch answer {
+        case .justRight: "just_right"
+        case .more: "more"
+        case .harder: "harder"
+        }
+    }
+
+    private static func value(_ kind: ReminderKind) -> String {
+        switch kind {
+        case .midday: "midday"
+        case .evening: "evening"
+        case .missYou: "miss_you"
+        }
+    }
+}

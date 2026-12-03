@@ -5,11 +5,6 @@ import Testing
 
 @MainActor
 struct SettingsModelTests {
-    private func freshDefaults() -> UserDefaults {
-        let name = "settings-tests-\(UUID().uuidString)"
-        return UserDefaults(suiteName: name)!
-    }
-
     private func adultStore() -> ProgressStore {
         let store = berlinStore(TestClock(at("2026-12-03 12:00")))
         store.seedStrengthDays(30)

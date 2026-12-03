@@ -35,3 +35,14 @@ func berlinStore(_ clock: TestClock) -> ProgressStore {
 func log(_ store: ProgressStore, _ count: Int) {
     for _ in 0..<count { store.logPalm(on: store.today) }
 }
+
+/// Keeps every analytics event instead of sending it.
+@MainActor
+final class RecordingSink: AnalyticsSink {
+    private(set) var events: [AnalyticsEvent] = []
+    func send(_ event: AnalyticsEvent) { events.append(event) }
+}
+
+func freshDefaults() -> UserDefaults {
+    UserDefaults(suiteName: "tests-\(UUID().uuidString)")!
+}

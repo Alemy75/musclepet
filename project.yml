@@ -6,10 +6,12 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
+    TELEMETRYDECK_APP_ID: ""
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
 packages:
   MusclePetCore: { path: Packages/MusclePetCore }
+  TelemetryDeck: { url: https://github.com/TelemetryDeck/SwiftSDK, from: 2.14.0 }
 targets:
   MusclePet:
     type: application
@@ -17,6 +19,7 @@ targets:
     sources: [App/MusclePet, App/Shared]
     dependencies:
       - package: MusclePetCore
+      - package: TelemetryDeck
       - target: MusclePetWidget
         embed: true
     entitlements:
@@ -28,6 +31,8 @@ targets:
       properties:
         CFBundleDisplayName: MusclePet
         UILaunchScreen: {}
+        # Anonymous analytics are on only when a build sets TELEMETRYDECK_APP_ID (see docs/testflight.md).
+        TelemetryDeckAppID: $(TELEMETRYDECK_APP_ID)
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
     settings:
       base:

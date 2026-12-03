@@ -11,14 +11,16 @@ enum OnboardingStep: Int, CaseIterable {
 @Observable
 final class OnboardingModel {
     private let store: ProgressStore
+    private let analytics: AnalyticsSink
     private(set) var step: OnboardingStep = .welcome
     /// A valid name is saved as it is typed, so it survives the app being closed on this step.
     var name: String {
         didSet { if step == .name { store.setName(name) } }
     }
 
-    init(store: ProgressStore) {
+    init(store: ProgressStore, analytics: AnalyticsSink = LogSink()) {
         self.store = store
+        self.analytics = analytics
         self.name = store.name
     }
 
@@ -33,6 +35,7 @@ final class OnboardingModel {
     }
 
     func finish() {
+        analytics.send(.onboardingCompleted)
         store.completeOnboarding()
     }
 }

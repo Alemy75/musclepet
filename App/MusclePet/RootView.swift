@@ -5,12 +5,14 @@ struct RootView: View {
     let store: ProgressStore
     let home: HomeModel
     let reminders: ReminderScheduler?
+    let analytics: AnalyticsSink
     @State private var onboardingDone: Bool
 
-    init(store: ProgressStore, home: HomeModel, reminders: ReminderScheduler? = nil) {
+    init(store: ProgressStore, home: HomeModel, reminders: ReminderScheduler? = nil, analytics: AnalyticsSink = LogSink()) {
         self.store = store
         self.home = home
         self.reminders = reminders
+        self.analytics = analytics
         _onboardingDone = State(initialValue: store.onboardingDone)
     }
 
@@ -18,7 +20,7 @@ struct RootView: View {
         if onboardingDone {
             HomeView(model: home, reminders: reminders)
         } else {
-            OnboardingView(model: OnboardingModel(store: store)) {
+            OnboardingView(model: OnboardingModel(store: store, analytics: analytics)) {
                 onboardingDone = true
                 // the system question about notifications comes right after "Начать"
                 guard let reminders, !DebugLaunch.skipReminderPrompt else { return }
