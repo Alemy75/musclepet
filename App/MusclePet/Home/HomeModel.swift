@@ -20,7 +20,7 @@ struct EvolutionMoment: Equatable {
 @MainActor
 @Observable
 final class HomeModel {
-    private let store: ProgressStore
+    let store: ProgressStore
 
     private(set) var name = ""
     private(set) var strengthDays = 0

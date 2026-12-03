@@ -11,6 +11,7 @@ struct HomeView: View {
     /// The evolution on screen. It appears a moment after the model asks for it,
     /// so the beaver's "goal reached" celebration plays first.
     @State private var shownEvolution: EvolutionMoment?
+    @State private var showCalendar = false
 
     /// Lodge art is 390×844 pt; the beaver (260 pt wide) stands with its feet on the rug at (195, 600).
     private static let artSize = CGSize(width: 390, height: 844)
@@ -66,6 +67,9 @@ struct HomeView: View {
         .sheet(isPresented: Binding(get: { model.askingCeiling && shownEvolution == nil }, set: { _ in })) {
             CeilingQuestionView(goal: model.currentGoalForQuestion, onAnswer: model.answerCeiling)
         }
+        .sheet(isPresented: $showCalendar) {
+            CalendarView(store: model.store)
+        }
         .onAppear(perform: model.onAppear)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { model.onAppear() }
@@ -94,13 +98,16 @@ struct HomeView: View {
 
     private var hudRow: some View {
         HStack {
-            Image("icon-calendar")
-                .resizable()
-                .frame(width: 22, height: 22)
-                .padding(8)
-                .background(.white, in: Capsule())
-                .opacity(0.6)                       // the calendar arrives in plan 3
-                .accessibilityHidden(true)
+            Button { showCalendar = true } label: {
+                Image("icon-calendar")
+                    .resizable()
+                    .frame(width: 22, height: 22)
+                    .padding(8)
+                    .background(.white, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Календарь")
+            .accessibilityIdentifier("openCalendar")
             Spacer()
             HStack(spacing: 6) {
                 Text("\(model.name) · \(model.strengthDays)")
