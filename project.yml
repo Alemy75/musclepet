@@ -26,6 +26,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.musclepet.MusclePet
         TARGETED_DEVICE_FAMILY: "1"
+        # The app icon arrives in plan 4 (it needs a PNG); until then no AppIcon set is required.
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
   MusclePetTests:
     type: bundle.unit-test
     platform: iOS
