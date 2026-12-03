@@ -59,7 +59,12 @@ final class HomeModel {
 
     /// Called on appear and on every return to the foreground. "Yesterday" is for a quick
     /// correction, so coming back always starts on today: lunch must never land in yesterday.
+    /// How long the screen waits before the evolution or the ceiling question: long enough
+    /// for the "goal reached" celebration after a log, nothing when the app just opened.
+    private(set) var presentationDelay: Duration = .zero
+
     func onAppear() {
+        presentationDelay = .zero
         dayChoice = .today
         undoVisible = false
         store.ensureDayRecord(for: store.today)
@@ -87,9 +92,9 @@ final class HomeModel {
         undoVisible = true
         refresh()
         let reactions = store.engine.reactionsForLog(on: day, before: before, after: after)
-        if let animation = Self.mostImportant(reactions) {
-            trigger = PetTrigger(animation)
-        }
+        let animation = Self.mostImportant(reactions)
+        if let animation { trigger = PetTrigger(animation) }
+        presentationDelay = animation == .celebrate ? .milliseconds(800) : .zero
         presentPendingEvents()
     }
 
@@ -110,6 +115,7 @@ final class HomeModel {
             store.markShown(.evolved(to: stage))
         }
         evolution = nil
+        presentationDelay = .zero                        // the question may follow the evolution at once
         analytics.send(.stageReached(moment.to))
         refresh()
         presentPendingEvents()                           // the ceiling question may be next
@@ -123,6 +129,20 @@ final class HomeModel {
     }
 
     /// The next moment the app day changes (the 04:00 boundary in the clock's time zone).
+    /// Refreshes the screen when the app day changes at 04:00, for as long as the screen lives.
+    /// The deadline is worked out again after every wake: a time-zone change can wake it early.
+    func dayRefreshLoop(sleep: (Duration) async throws -> Void) async {
+        while true {
+            let seconds = max(0, nextDayBoundary().timeIntervalSince(store.currentDate)) + 1
+            do {
+                try await sleep(.seconds(Int(seconds.rounded(.up))))
+            } catch {
+                return                                   // cancelled: the screen went away
+            }
+            if store.today != today { onAppear() }
+        }
+    }
+
     func nextDayBoundary() -> Date {
         let next = store.today.adding(days: 1)
         let components = DateComponents(year: next.year, month: next.month, day: next.day, hour: store.clock.boundaryHour)

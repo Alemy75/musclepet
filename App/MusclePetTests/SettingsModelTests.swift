@@ -94,6 +94,37 @@ struct SettingsModelTests {
         #expect(table["%lld ладонь в день"] != nil)
     }
 
+    @Test func goalLockedUntilAdultShown() {                    // plan 3 review: highestStage, not days
+        let store = berlinStore(TestClock(at("2026-12-03 12:00")))
+        store.seedStrengthDays(30)                                // adult by days, evolutions not seen yet
+        #expect(!SettingsModel(store: store, defaults: freshDefaults()).canEditGoal)
+        store.markShown(.evolved(to: .teen))
+        store.markShown(.evolved(to: .adult))
+        #expect(SettingsModel(store: store, defaults: freshDefaults()).canEditGoal)
+    }
+
+    @Test func goalChangeShowsHint() {
+        let model = SettingsModel(store: adultStore(), defaults: freshDefaults())
+        #expect(!model.goalChanged)
+        model.changeGoal(by: 1)
+        #expect(model.goalChanged)
+    }
+
+    @Test func longNameExplained() {
+        let store = berlinStore(TestClock(at("2026-12-03 12:00")))
+        let model = SettingsModel(store: store, defaults: freshDefaults())
+        model.name = String(repeating: "б", count: 21)
+        #expect(model.nameTooLong)
+        #expect(store.name == "Бобби")
+        model.name = String(repeating: "б", count: 20)
+        #expect(!model.nameTooLong)
+        let onboarding = OnboardingModel(store: store)
+        onboarding.next()
+        onboarding.name = String(repeating: "б", count: 21)
+        #expect(onboarding.nameTooLong)
+        #expect(!onboarding.canContinue)
+    }
+
     @Test func hapticsDefaultOn() {
         let defaults = freshDefaults()
         let model = SettingsModel(store: berlinStore(TestClock(at("2026-12-03 12:00"))), defaults: defaults)

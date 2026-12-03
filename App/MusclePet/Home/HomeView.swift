@@ -12,6 +12,8 @@ struct HomeView: View {
     /// The evolution on screen. It appears a moment after the model asks for it,
     /// so the beaver's "goal reached" celebration plays first.
     @State private var shownEvolution: EvolutionMoment?
+    /// The ceiling question, shown after the same pause as the evolution.
+    @State private var shownCeiling = false
     @State private var showCalendar = false
     @State private var showSettings = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -86,10 +88,18 @@ struct HomeView: View {
                 shownEvolution = nil
                 return
             }
-            try? await Task.sleep(for: .milliseconds(800))
+            try? await Task.sleep(for: model.presentationDelay)
             shownEvolution = moment
         }
-        .sheet(isPresented: Binding(get: { model.askingCeiling && shownEvolution == nil }, set: { _ in })) {
+        .task(id: model.askingCeiling) {
+            guard model.askingCeiling else {
+                shownCeiling = false
+                return
+            }
+            try? await Task.sleep(for: model.presentationDelay)
+            shownCeiling = true
+        }
+        .sheet(isPresented: Binding(get: { shownCeiling && model.askingCeiling && shownEvolution == nil }, set: { _ in })) {
             CeilingQuestionView(goal: model.currentGoalForQuestion, onAnswer: model.answerCeiling)
         }
         .sheet(isPresented: $showCalendar) {
@@ -107,13 +117,7 @@ struct HomeView: View {
             model.onAppear()
         }
         // the app day changes at 04:00, even while the screen stays open
-        .task(id: model.today) {
-            let wait = model.nextDayBoundary().timeIntervalSinceNow
-            guard wait > 0 else { return }
-            try? await Task.sleep(for: .seconds(wait + 1))
-            guard !Task.isCancelled else { return }
-            model.onAppear()
-        }
+        .task { await model.dayRefreshLoop { try await Task.sleep(for: $0) } }
         .onChange(of: model.logCount) { _, count in flyPalm(count) }
     }
 

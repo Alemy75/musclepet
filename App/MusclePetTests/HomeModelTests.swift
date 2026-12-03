@@ -106,6 +106,62 @@ struct HomeModelTests {
         #expect(HomeModel(store: store).nextDayBoundary() == at("2026-12-04 04:00"))
     }
 
+    @Test func refreshLoopSurvivesTimeZoneChange() async {       // plan 3 review: re-arm after an early wake
+        let (model, _, clock) = model(at: "2026-12-03 23:00")
+        var waits: [Duration] = []
+        await model.dayRefreshLoop { wait in
+            waits.append(wait)
+            switch waits.count {
+            case 1: clock.now = at("2026-12-04 02:00")          // woke early: a time-zone change moved the deadline
+            case 2: clock.now = at("2026-12-04 04:00").addingTimeInterval(1)
+            default: throw CancellationError()
+            }
+        }
+        #expect(waits.count == 3)
+        #expect(waits[0] == .seconds(5 * 3600 + 1))             // 23:00 → 04:00, plus a second
+        #expect(waits[1] == .seconds(2 * 3600 + 1))             // re-armed from 02:00, not given up
+        #expect(model.today == DayKey(year: 2026, month: 12, day: 4))
+    }
+
+    @Test func noDelayForPendingEvolutionAtOpen() {               // plan 3 review: "сразу" at open
+        let clock = TestClock(at("2026-11-01 12:00"))
+        let store = berlinStore(clock)
+        logGoalDays(store, clock, from: "2026-11-01", count: 7)
+        clock.now = at("2026-11-08 09:00")
+        let model = HomeModel(store: store)
+        model.onAppear()
+        #expect(model.evolution != nil)
+        #expect(model.presentationDelay == .zero)
+    }
+
+    @Test func delayAfterCelebrate() {
+        let clock = TestClock(at("2026-11-01 12:00"))
+        let store = berlinStore(clock)
+        logGoalDays(store, clock, from: "2026-11-01", count: 6)
+        clock.now = at("2026-11-07 12:00")
+        let model = HomeModel(store: store)
+        model.onAppear()
+        model.addPalm()
+        model.addPalm()
+        #expect(model.evolution != nil)
+        #expect(model.presentationDelay == .milliseconds(800))
+    }
+
+    @Test func ceilingWaitsForCelebrate() {                       // plan 3 review: the sheet covered the celebration
+        let clock = TestClock(at("2026-01-01 12:00"))
+        let store = berlinStore(clock)
+        logGoalDays(store, clock, from: "2026-01-01", count: 32)
+        store.markShown(.evolved(to: .teen))
+        store.markShown(.evolved(to: .adult))
+        clock.now = at("2026-02-02 12:00")
+        let model = HomeModel(store: store)
+        model.onAppear()
+        #expect(!model.askingCeiling)
+        for _ in 0..<4 { model.addPalm() }                        // the third strength day at 4
+        #expect(model.askingCeiling)
+        #expect(model.presentationDelay == .milliseconds(800))
+    }
+
     // MARK: Evolution and the ceiling question
 
     @Test func goalThenEvolution() {

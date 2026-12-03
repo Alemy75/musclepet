@@ -48,7 +48,7 @@ struct OnboardingView: View {
                     .submitLabel(.done)
                     .onSubmit(model.next)
                     .accessibilityIdentifier("onboardingName")
-                Text("Имя можно поменять потом в настройках.")
+                Text(model.nameTooLong ? "Не больше 20 символов" : "Имя можно поменять потом в настройках.")
                     .font(.footnote)
                     .foregroundStyle(Color.ink.opacity(0.7))
             }

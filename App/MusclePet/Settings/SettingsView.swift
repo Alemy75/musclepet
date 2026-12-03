@@ -9,11 +9,17 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Бобёр") {
+                Section {
                     TextField("Имя", text: $model.name)
                         .submitLabel(.done)
                         .onSubmit(model.saveName)
                         .accessibilityIdentifier("settingsName")
+                } header: {
+                    Text("Бобёр")
+                } footer: {
+                    if model.nameTooLong {
+                        Text("Не больше 20 символов")
+                    }
                 }
                 Section("Норма") {
                     if model.canEditGoal {
@@ -22,6 +28,11 @@ struct SettingsView: View {
                             Spacer()
                             stepButton("−", delta: -1, id: "settingsGoalDown", label: "Меньше")
                             stepButton("+", delta: 1, id: "settingsGoalUp", label: "Больше")
+                        }
+                        if model.goalChanged {
+                            Text("С завтрашнего дня")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
                         }
                     } else {
                         Text("Откроется, когда бобёр вырастет")
@@ -99,7 +110,7 @@ struct SettingsView: View {
         Button { model.changeGoal(by: delta) } label: {
             Text(title)
                 .font(.title3.bold())
-                .frame(width: 40, height: 36)
+                .frame(minWidth: 44, minHeight: 44)
                 .background(Color.accentCoral.opacity(0.15), in: RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain)

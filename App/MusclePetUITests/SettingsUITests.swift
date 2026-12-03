@@ -64,6 +64,30 @@ final class SettingsUITests: XCTestCase {
         XCTAssertEqual(plate.label, "Бобби, дней силы: 6")
     }
 
+    func testAdultSettingsLargestText() {                   // plan 3 review: −/+ were cut at large text
+        let app = XCUIApplication()
+        app.launchArguments = ["-resetData", "-skipReminderPrompt", "-skipOnboarding", "-seedStrengthDays", "33",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        let done = app.buttons["evolutionDone"]
+        XCTAssertTrue(done.waitForExistence(timeout: 15))
+        done.tap()
+        let right = app.buttons["ceilingRight"]
+        XCTAssertTrue(right.waitForExistence(timeout: 5))
+        for _ in 0..<6 where !right.isHittable { app.swipeUp() }
+        right.tap()
+
+        let plate = app.buttons["hud"]
+        XCTAssertTrue(plate.waitForExistence(timeout: 5))
+        plate.tap()
+        let up = app.buttons["settingsGoalUp"]
+        XCTAssertTrue(up.waitForExistence(timeout: 5))
+        attach(app, "settings-adult-largest-text")
+        XCTAssertGreaterThanOrEqual(up.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(up.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(app.buttons["settingsGoalDown"].frame.height, 44)
+    }
+
     private func attach(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name

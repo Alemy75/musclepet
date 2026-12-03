@@ -18,6 +18,10 @@ final class SettingsModel {
     }
     private(set) var canEditGoal = false
     private(set) var goal = 4
+    /// The goal was changed here: it applies from the next day, and the screen says so.
+    private(set) var goalChanged = false
+    /// The name in the field is over 20 characters, so it is not saved; the screen says why.
+    var nameTooLong: Bool { name.trimmingCharacters(in: .whitespacesAndNewlines).count > 20 }
     var hapticsEnabled: Bool {
         didSet { defaults.set(hapticsEnabled, forKey: Self.hapticsKey) }
     }
@@ -69,13 +73,16 @@ final class SettingsModel {
     func changeGoal(by delta: Int) {
         guard canEditGoal else { return }
         let config = store.engine.config
+        let before = goal
         store.setManualGoal(min(max(goal + delta, config.minGoal), config.maxGoal))
         refreshGoal()
+        if goal != before { goalChanged = true }
     }
 
     private func refreshGoal() {
         let profile = store.profile()
-        canEditGoal = store.engine.currentStage(days: store.days(), profile: profile) == .adult
+        // the stage the user has seen: no goal stepper before the adult evolution was shown
+        canEditGoal = profile.highestStage == .adult
         goal = store.engine.goalForNewDay(stage: .adult, goalOverride: profile.goalOverride)
     }
 }

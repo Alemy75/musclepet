@@ -24,6 +24,9 @@ final class OnboardingModel {
         self.name = store.name
     }
 
+    /// Over 20 characters: "Дальше" stays off, and the screen says why.
+    var nameTooLong: Bool { name.trimmingCharacters(in: .whitespacesAndNewlines).count > 20 }
+
     var canContinue: Bool {
         step != .name || ProgressStore.isValidName(name)
     }
