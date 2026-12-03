@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { drawBeaver, STAGES, MOODS } from './beaver.mjs';
 import { ICONS, ICON_LABELS } from './icons.mjs';
 import { lodge, LODGE_STAGE } from './scenes.mjs';
+import { palmGuide, appIcon } from './illustrations.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'placeholder');
 const write = (rel, content) => {
@@ -43,6 +44,10 @@ const iconCards = Object.entries(ICONS).map(([name, svg]) =>
 
 const lodgeSvg = lodge();
 write('scenes/lodge.svg', lodgeSvg);
+const palmGuideSvg = palmGuide();
+write('illustrations/palm-guide.svg', palmGuideSvg);
+const appIconSvg = appIcon();
+write('app-icon/app-icon-1024.svg', appIconSvg);
 
 // Main-screen preview: lodge + beaver + HUD + palm panel, scaled from 390×844 pt.
 // Interface text is HTML, never part of the art.
@@ -90,6 +95,9 @@ write('index.html', `<!doctype html>
   .phone .palms { display: flex; justify-content: center; gap: 4px; }
   .phone .goal { font: 600 13px -apple-system, sans-serif; color: #7a4b3a; margin: 6px 0 10px; }
   .phone .btn { background: #ff8a65; color: #fff; border-radius: 14px; padding: 11px; font: 700 15px -apple-system, sans-serif; }
+  .guide { width: 340px; max-width: 100%; display: block; background: #fff; border: 1px solid #f1dccd; border-radius: 16px; }
+  .app-icons { display: flex; align-items: flex-end; gap: 16px; }
+  .app-icons img { border-radius: 22.37%; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
 </style>
 </head>
 <body>
@@ -108,6 +116,12 @@ ${rows}
 ${phone('adult', 'normal', '3 из 4 ладоней')}
 ${phone('baby', 'happy', '3 из 4 ладоней')}
 </div>
+<h2>«Что такое ладонь»</h2>
+<p>Для экрана знакомства: порция размером с ладонь — мясо, рыба, творог, три яйца. Подписи — в интерфейсе.</p>
+<img class="guide" src="${dataUri(palmGuideSvg)}" alt="Порции размером с ладонь">
+<h2>Иконка приложения (черновик)</h2>
+<p>Размеры 180, 60 и 40 точек, со скруглением, как на экране «Домой».</p>
+<div class="app-icons">${[180, 60, 40].map((px) => `<img src="${dataUri(appIconSvg)}" width="${px}" height="${px}" alt="">`).join('')}</div>
 <h2>Иконки</h2>
 <p>Размеры 64, 32 и 20 точек: так они будут выглядеть в интерфейсе.</p>
 <div class="icons">

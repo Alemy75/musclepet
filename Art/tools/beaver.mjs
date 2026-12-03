@@ -259,6 +259,13 @@ function adult(D, mood) {
 
 const DRAW = { baby, teen, adult };
 
+/** Just the beaver's head (with its own defs), in 200×200 space. Used by the app icon. */
+export function beaverHeadMarkup(cx, cy, s, mood = 'normal') {
+  uid = 500;
+  const D = defs();
+  return D.svg + head(D, cx, cy, s, { mood, eyeScale: 1.1 });
+}
+
 /** Standalone SVG for one stage and mood. */
 export function drawBeaver(stage, mood) {
   uid = 0;

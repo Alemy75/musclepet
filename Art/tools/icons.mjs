@@ -23,9 +23,8 @@ const FINGERS = [[16, 23, 16, 10], [21.5, 23, 21.5, 7.5], [27, 23, 27, 9], [31.7
 const THUMB = [15, 31, 8.5, 23.5];
 const PALM_RECT = 'x="12.5" y="19" width="22" height="22" rx="8"';
 
-function palm(full) {
-  const fill = full ? C.palm : C.palmEmpty;
-  const line = full ? P.line : C.palmEmptyLine;
+/** The open hand in 48×48 space. The palm itself (without fingers) is centred at (23.5, 30), 22×22. */
+export function handShape({ fill, line, crease = true, shine = false }) {
   const lines = [...FINGERS, THUMB]
     .map(([x1, y1, x2, y2]) => `M ${x1} ${y1} L ${x2} ${y2}`).join(' ');
   let g = '';
@@ -34,9 +33,16 @@ function palm(full) {
   g += `<path d="${lines}" fill="none"${stroke(5.6, fill)}/>`;
   g += `<rect ${PALM_RECT} fill="${fill}"/>`;
   g += `<path d="M 18.75 12 V 21 M 24.25 10.5 V 21 M 29.35 13 V 21" fill="none"${stroke(1.4, line)} opacity=".6"/>`;
-  g += `<path d="M 17 33 Q 23 36.5 30 31" fill="none"${stroke(1.4, line)} opacity=".35"/>`;
-  if (full) g += `<ellipse cx="18" cy="27" rx="2.6" ry="4.5" fill="#fff" opacity=".35"/>`;
-  return svg48(g);
+  if (crease) g += `<path d="M 17 33 Q 23 36.5 30 31" fill="none"${stroke(1.4, line)} opacity=".35"/>`;
+  if (shine) g += `<ellipse cx="18" cy="27" rx="2.6" ry="4.5" fill="#fff" opacity=".35"/>`;
+  return g;
+}
+export const PALM_CENTER = { x: 23.5, y: 30 };
+
+function palm(full) {
+  return svg48(handShape(full
+    ? { fill: C.palm, line: P.line, shine: true }
+    : { fill: C.palmEmpty, line: C.palmEmptyLine }));
 }
 
 // ---------- strength day: a log with growth rings ----------
