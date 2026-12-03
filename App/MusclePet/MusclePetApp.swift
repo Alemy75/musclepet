@@ -8,7 +8,7 @@ struct MusclePetApp: App {
     @State private var model: HomeModel
 
     init() {
-        if ProcessInfo.processInfo.arguments.contains("-resetData") {
+        if DebugLaunch.resetData {
             ProgressStore.deletePersistentStore()
         }
         let container: ModelContainer
@@ -25,6 +25,7 @@ struct MusclePetApp: App {
         }
         let store = ProgressStore(context: container.mainContext, clock: ProgressStore.systemClock(),
                                   isFallback: isFallback)
+        DebugLaunch.apply(to: store)
         self.container = container
         _model = State(initialValue: HomeModel(store: store))
     }

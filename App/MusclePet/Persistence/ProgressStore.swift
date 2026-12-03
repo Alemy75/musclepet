@@ -100,8 +100,48 @@ final class ProgressStore {
 
     // MARK: Writing
 
-    func setName(_ name: String) {
-        profileRecord().name = name
+    /// Saves the beaver's name: trimmed, 1–20 characters. Anything else keeps the old name.
+    @discardableResult
+    func setName(_ name: String) -> Bool {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard (1...20).contains(trimmed.count) else { return false }
+        profileRecord().name = trimmed
+        save()
+        return true
+    }
+
+    var onboardingDone: Bool { profileRecord().onboardingDone }
+
+    func completeOnboarding() {
+        profileRecord().onboardingDone = true
+        save()
+    }
+
+    func answerCeiling(_ answer: CeilingAnswer) {
+        write(engine.applyCeilingAnswer(answer, profile: profile()))
+    }
+
+    /// Manual goal from settings: adults only, clamped to 2…6 by the core.
+    @discardableResult
+    func setManualGoal(_ goal: Int) -> Bool {
+        guard let updated = engine.setManualGoal(goal, days: days(), profile: profile()) else { return false }
+        write(updated)
+        return true
+    }
+
+    /// Debug only: `count` strength days in a row, ending the day before yesterday,
+    /// each with the goal its history implies. The profile's creation day moves back to the first one.
+    func seedStrengthDays(_ count: Int) {
+        guard count > 0 else { return }
+        let first = today.adding(days: -(count + 1))
+        let record = profileRecord()
+        if record.createdDayNumber > first.number { record.createdDayNumber = first.number }
+        for offset in stride(from: count + 1, through: 2, by: -1) {
+            let day = today.adding(days: -offset)
+            ensureDayRecord(for: day)
+            let goal = days()[day]?.goal ?? engine.config.babyGoal
+            for _ in 0..<goal { context.insert(PalmEntry(createdAt: now(), dayNumber: day.number)) }
+        }
         save()
     }
 

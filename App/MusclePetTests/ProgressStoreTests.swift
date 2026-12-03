@@ -118,6 +118,49 @@ struct ProgressStoreTests {
         #expect(store.profile().shownEvents.contains(.evolvedToTeen))
     }
 
+    @Test func onboardingFlagPersists() {
+        let store = berlinStore(TestClock(at("2026-12-03 12:00")))
+        #expect(!store.onboardingDone)
+        store.completeOnboarding()
+        #expect(store.onboardingDone)
+    }
+
+    @Test func nameIsTrimmedAndValidated() {
+        let store = berlinStore(TestClock(at("2026-12-03 12:00")))
+        #expect(store.setName("  Пончик "))
+        #expect(store.name == "Пончик")
+        #expect(!store.setName("   "))
+        #expect(!store.setName(String(repeating: "б", count: 21)))
+        #expect(store.name == "Пончик")
+        #expect(store.setName(String(repeating: "б", count: 20)))
+    }
+
+    @Test func ceilingAnswerSetsGoal() {
+        let store = berlinStore(TestClock(at("2026-12-03 12:00")))
+        store.answerCeiling(.more)
+        #expect(store.profile().goalOverride == 5)
+        #expect(store.profile().shownEvents.contains(.ceilingQuestion))
+    }
+
+    @Test func manualGoalOnlyForAdult() {
+        let store = berlinStore(TestClock(at("2026-12-03 12:00")))
+        #expect(!store.setManualGoal(5))
+        store.seedStrengthDays(30)
+        store.markShown(.evolved(to: .teen))
+        store.markShown(.evolved(to: .adult))
+        #expect(store.setManualGoal(9))
+        #expect(store.profile().goalOverride == 6)
+    }
+
+    @Test func seedMakesStrengthDays() {
+        let store = berlinStore(TestClock(at("2026-12-03 12:00")))
+        store.seedStrengthDays(6)
+        let snapshot = store.snapshot()
+        #expect(snapshot.strengthDays == 6)
+        #expect(store.days()[store.today] == nil || store.days()[store.today]?.palms == 0)
+        #expect((store.days()[store.today.adding(days: -1)]?.palms ?? 0) == 0)
+    }
+
     @Test func newProfileIsNamedBobbi() {
         let clock = TestClock(at("2026-12-03 12:00"))
         let store = berlinStore(clock)

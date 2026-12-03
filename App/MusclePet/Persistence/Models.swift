@@ -36,12 +36,16 @@ final class PetProfileRecord {
     var highestStage: Int
     var shownEvents: [String]
     var goalOverride: Int?
+    /// Added in plan 3 with a default value, so existing stores migrate automatically.
+    var onboardingDone: Bool = false
 
-    init(name: String, createdDayNumber: Int, highestStage: Int = 0, shownEvents: [String] = [], goalOverride: Int? = nil) {
+    init(name: String, createdDayNumber: Int, highestStage: Int = 0, shownEvents: [String] = [],
+         goalOverride: Int? = nil, onboardingDone: Bool = false) {
         self.name = name
         self.createdDayNumber = createdDayNumber
         self.highestStage = highestStage
         self.shownEvents = shownEvents
         self.goalOverride = goalOverride
+        self.onboardingDone = onboardingDone
     }
 }
