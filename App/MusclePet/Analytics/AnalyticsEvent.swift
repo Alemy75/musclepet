@@ -54,7 +54,7 @@ enum AnalyticsEvent: Equatable {
         switch answer {
         case .justRight: "just_right"
         case .more: "more"
-        case .harder: "harder"
+        case .harder: "too_hard"                          // «Тяжело»: the goal goes down
         }
     }
 

@@ -27,6 +27,9 @@ struct AnalyticsTests {
         #expect(AnalyticsEvent.palmLogged(yesterday: true).parameters == ["day": "yesterday"])
         #expect(AnalyticsEvent.stageReached(.adult).parameters == ["stage": "adult"])
         #expect(AnalyticsEvent.ceilingAnswer(.justRight).parameters == ["answer": "just_right"])
+        #expect(AnalyticsEvent.ceilingAnswer(.more).parameters == ["answer": "more"])
+        // «Тяжело» lowers the goal: "harder" would read as "wants it harder" on a dashboard
+        #expect(AnalyticsEvent.ceilingAnswer(.harder).parameters == ["answer": "too_hard"])
         #expect(AnalyticsEvent.reminderOpened(.missYou).parameters == ["kind": "miss_you"])
     }
 
