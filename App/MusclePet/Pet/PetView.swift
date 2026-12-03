@@ -62,8 +62,12 @@ struct PetView: View {
             }
             .onChange(of: reduceMotion) { _, reduced in
                 guard !reduced else { return }
+                // Stop, then start again on the next run loop: set in one update, SwiftUI merges
+                // false → true and the repeating animation never restarts (the beaver freezes).
                 breathing = false
-                withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { breathing = true }
+                DispatchQueue.main.async {
+                    withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { breathing = true }
+                }
             }
     }
 

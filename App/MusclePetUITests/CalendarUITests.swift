@@ -7,31 +7,45 @@ final class CalendarUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// "Today" is pinned to 15 December 2026, so the three seeded days (the 11th–13th: they end
+    /// the day before yesterday) are always in the shown month.
     func testCalendarShowsStrengthDays() {
         let app = XCUIApplication()
-        app.launchArguments = ["-resetData", "-skipReminderPrompt", "-skipOnboarding", "-seedStrengthDays", "3"]
+        app.launchArguments = ["-resetData", "-skipReminderPrompt", "-skipOnboarding", "-debugToday", "20261215",
+                               "-seedStrengthDays", "3"]
         app.launch()
         let open = app.buttons["openCalendar"]
         XCTAssertTrue(open.waitForExistence(timeout: 15))
         open.tap()
         XCTAssertTrue(app.descendants(matching: .any)["calendar"].waitForExistence(timeout: 5))
 
-        // Seeded days end the day before yesterday (app day, 04:00 boundary); count those in this month.
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .current
-        var now = Date()
-        if calendar.component(.hour, from: now) < 4 { now = calendar.date(byAdding: .day, value: -1, to: now)! }
-        let thisMonth = calendar.component(.month, from: now)
-        let seeded = (2...4).map { calendar.date(byAdding: .day, value: -$0, to: now)! }
-        for date in seeded where calendar.component(.month, from: date) == thisMonth {
-            let c = calendar.dateComponents([.year, .month, .day], from: date)
-            let id = String(format: "day-%04d%02d%02d", c.year!, c.month!, c.day!)
-            XCTAssertEqual(app.descendants(matching: .any)[id].value as? String, "день силы", id)
+        for day in ["20261211", "20261212", "20261213"] {
+            XCTAssertEqual(app.descendants(matching: .any)["day-\(day)"].value as? String, "день силы", day)
         }
-        let todayParts = calendar.dateComponents([.year, .month, .day], from: now)
-        let todayID = String(format: "day-%04d%02d%02d", todayParts.year!, todayParts.month!, todayParts.day!)
-        XCTAssertEqual(app.descendants(matching: .any)[todayID].value as? String, "пусто")
+        XCTAssertEqual(app.descendants(matching: .any)["day-20261214"].value as? String, "пусто")
+        let today = app.descendants(matching: .any)["day-20261215"]
+        XCTAssertEqual(today.value as? String, "пусто")
+        XCTAssertEqual(today.label, "15 декабря, сегодня")
+        XCTAssertEqual(app.descendants(matching: .any)["day-20261216"].value as? String, "впереди")
+        XCTAssertTrue(app.staticTexts["Декабрь 2026"].exists)
         attach(app, "calendar")
+    }
+
+    /// The largest text on the smallest phone: a look at "31" in its cell.
+    func testCalendarLargestText() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-resetData", "-skipReminderPrompt", "-skipOnboarding", "-debugToday", "20261215",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        let open = app.buttons["openCalendar"]
+        XCTAssertTrue(open.waitForExistence(timeout: 15))
+        open.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["calendar"].waitForExistence(timeout: 5))
+        let last = app.descendants(matching: .any)["day-20261231"]
+        for _ in 0..<6 where !last.isHittable { app.swipeUp() }     // the grid is lazy: scroll to the last week
+        XCTAssertTrue(last.exists)
+        attach(app, "calendar-largest-text")
+        XCTAssertLessThanOrEqual(last.frame.maxX, app.windows.firstMatch.frame.maxX)
     }
 
     private func attach(_ app: XCUIApplication, _ name: String) {

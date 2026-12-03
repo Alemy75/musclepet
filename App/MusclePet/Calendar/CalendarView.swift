@@ -76,13 +76,14 @@ struct CalendarView: View {
     }
 
     private var weekdayRow: some View {
-        let symbols = Calendar.autoupdatingCurrent.veryShortStandaloneWeekdaySymbols
-        let ordered = Array(symbols[(firstWeekday - 1)...] + symbols[..<(firstWeekday - 1)])
+        let ordered = CalendarMonth.weekdaySymbols(locale: .autoupdatingCurrent, firstWeekday: firstWeekday)
         return HStack(spacing: 4) {
             ForEach(Array(ordered.enumerated()), id: \.offset) { _, symbol in
                 Text(symbol)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Color.ink.opacity(0.6))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
                     .frame(maxWidth: .infinity)
             }
         }
@@ -126,6 +127,8 @@ private struct DayCellView: View {
             VStack(spacing: 2) {
                 Text("\(day.day)")
                     .font(.footnote.weight(cell.isToday ? .bold : .regular))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)                    // "31" fits a seventh of an iPhone SE
                     .foregroundStyle(cell.mark == .future ? Color.ink.opacity(0.35) : Color.ink)
                 ZStack {
                     switch cell.mark {
@@ -164,6 +167,6 @@ private struct DayCellView: View {
     }
 
     private func dateLabel(_ day: DayKey) -> String {
-        CalendarMonth.dayLabel(day, locale: .autoupdatingCurrent)
+        CalendarMonth.dayLabel(day, isToday: cell.isToday, locale: .autoupdatingCurrent)
     }
 }

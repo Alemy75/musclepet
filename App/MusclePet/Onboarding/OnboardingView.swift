@@ -5,6 +5,9 @@ import SwiftUI
 struct OnboardingView: View {
     @State var model: OnboardingModel
     let onFinish: () -> Void
+    /// VoiceOver moves to the new step's title; otherwise it stays on the button and the
+    /// new text goes unread.
+    @AccessibilityFocusState private var titleFocused: Bool
 
     var body: some View {
         ZStack {
@@ -23,6 +26,12 @@ struct OnboardingView: View {
             }
         }
         .animation(.easeInOut(duration: 0.25), value: model.step)
+        .onChange(of: model.step) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(300))       // after the step's fade-in
+                titleFocused = true
+            }
+        }
     }
 
     @ViewBuilder
@@ -39,6 +48,8 @@ struct OnboardingView: View {
                     .font(.title2.bold())
                     .multilineTextAlignment(.center)
                     .foregroundStyle(Color.ink)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused($titleFocused)
                 TextField("Имя", text: $model.name)
                     .font(.title3)
                     .multilineTextAlignment(.center)
@@ -57,6 +68,8 @@ struct OnboardingView: View {
                 Text("Что такое ладонь?")
                     .font(.title2.bold())
                     .foregroundStyle(Color.ink)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused($titleFocused)
                 PalmGuideView()
             }
         case .start:
@@ -94,6 +107,8 @@ struct OnboardingView: View {
             beaver(image)
             Text(title)
                 .font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($titleFocused)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Color.ink)
             Text(text)

@@ -13,7 +13,7 @@ final class SettingsUITests: XCTestCase {
         app.launch()
         let plate = app.buttons["hud"]
         XCTAssertTrue(plate.waitForExistence(timeout: 15))
-        plate.tap()
+        tapWhenHittable(plate)
 
         let field = app.textFields["settingsName"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
@@ -34,7 +34,7 @@ final class SettingsUITests: XCTestCase {
         app.launch()
         let plate = app.buttons["hud"]
         XCTAssertTrue(plate.waitForExistence(timeout: 15))
-        plate.tap()
+        tapWhenHittable(plate)
 
         let toggle = app.switches["settingsReminders"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
@@ -51,7 +51,7 @@ final class SettingsUITests: XCTestCase {
         app.launch()
         let plate = app.buttons["hud"]
         XCTAssertTrue(plate.waitForExistence(timeout: 15))
-        plate.tap()
+        tapWhenHittable(plate)
 
         let seed = app.buttons["debugSeed6"]
         XCTAssertTrue(app.buttons["settingsDone"].waitForExistence(timeout: 5))
@@ -79,13 +79,20 @@ final class SettingsUITests: XCTestCase {
 
         let plate = app.buttons["hud"]
         XCTAssertTrue(plate.waitForExistence(timeout: 5))
-        plate.tap()
+        tapWhenHittable(plate)
         let up = app.buttons["settingsGoalUp"]
         XCTAssertTrue(up.waitForExistence(timeout: 5))
         attach(app, "settings-adult-largest-text")
         XCTAssertGreaterThanOrEqual(up.frame.width, 44)
         XCTAssertGreaterThanOrEqual(up.frame.height, 44)
         XCTAssertGreaterThanOrEqual(app.buttons["settingsGoalDown"].frame.height, 44)
+    }
+
+    /// The name plate can exist a moment before it takes taps (a tap then misses: hit point {-1,-1}).
+    private func tapWhenHittable(_ element: XCUIElement) {
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: element)
+        XCTAssertEqual(XCTWaiter().wait(for: [hittable], timeout: 5), .completed, "not hittable: \(element)")
+        element.tap()
     }
 
     private func attach(_ app: XCUIApplication, _ name: String) {

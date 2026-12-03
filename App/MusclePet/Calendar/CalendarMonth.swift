@@ -39,16 +39,29 @@ enum CalendarMonth {
         return cells
     }
 
-    /// "Декабрь 2026 г.": the month the grid shows, in the locale's language. Always the Gregorian
+    /// "Декабрь 2026": the month the grid shows, in the locale's language. Always the Gregorian
     /// month, whatever calendar the phone uses, because the grid and the stored days are Gregorian.
+    /// The month and the year are formatted apart, so Russian gets no "г." after the year.
     static func title(year: Int, month: Int, locale: Locale) -> String {
-        let text = noon(DayKey(year: year, month: month, day: 1)).formatted(style(locale).month(.wide).year())
-        return text.prefix(1).uppercased(with: locale) + text.dropFirst()
+        let name = noon(DayKey(year: year, month: month, day: 1)).formatted(style(locale).month(.wide))
+        let number = year.formatted(.number.grouping(.never).locale(locale))
+        return name.prefix(1).uppercased(with: locale) + name.dropFirst() + " " + number
     }
 
-    /// "3 декабря": the VoiceOver name of a day cell, Gregorian like the grid.
-    static func dayLabel(_ day: DayKey, locale: Locale) -> String {
-        noon(day).formatted(style(locale).day().month(.wide))
+    /// "3 декабря" or "3 декабря, сегодня": the VoiceOver name of a day cell, Gregorian like the grid.
+    static func dayLabel(_ day: DayKey, isToday: Bool = false, locale: Locale) -> String {
+        let date = noon(day).formatted(style(locale).day().month(.wide))
+        return isToday ? date + ", " + String(localized: "сегодня") : date
+    }
+
+    /// "Пн … Вс": short weekday names starting at `firstWeekday` (1 = Sunday). Two letters,
+    /// because the one-letter Russian names repeat (П В С Ч П С В).
+    static func weekdaySymbols(locale: Locale, firstWeekday: Int) -> [String] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = locale
+        let symbols = calendar.shortStandaloneWeekdaySymbols
+        let start = min(max(firstWeekday, 1), 7) - 1
+        return Array(symbols[start...] + symbols[..<start])
     }
 
     private static func noon(_ day: DayKey) -> Date {

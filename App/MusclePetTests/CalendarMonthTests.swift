@@ -56,6 +56,24 @@ struct CalendarMonthTests {
         #expect(!CalendarMonth.dayLabel(DayKey(year: 2026, month: 12, day: 3), locale: Locale(identifier: "fa_IR@calendar=persian")).contains("۱۲"))
     }
 
+    @Test func titleWithoutYearSuffix() {                       // plan 3 review: no "г."
+        #expect(CalendarMonth.title(year: 2026, month: 12, locale: Locale(identifier: "ru_RU")) == "Декабрь 2026")
+    }
+
+    @Test func todaySpoken() {                                  // plan 3 review: VoiceOver says which day is today
+        let ru = Locale(identifier: "ru_RU")
+        #expect(CalendarMonth.dayLabel(DayKey(year: 2026, month: 12, day: 3), isToday: true, locale: ru) == "3 декабря, сегодня")
+        #expect(CalendarMonth.dayLabel(DayKey(year: 2026, month: 12, day: 4), isToday: false, locale: ru) == "4 декабря")
+    }
+
+    @Test func weekdaySymbolsDistinct() {                       // plan 3 review: "П В С Ч П С В" repeated letters
+        let ru = CalendarMonth.weekdaySymbols(locale: Locale(identifier: "ru_RU"), firstWeekday: 2)
+        #expect(ru == ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"])         // what iOS gives for Russian
+        let us = CalendarMonth.weekdaySymbols(locale: Locale(identifier: "en_US"), firstWeekday: 1)
+        #expect(us.first == "Sun")
+        #expect(Set(us).count == 7)
+    }
+
     @Test func zeroPalmDayIsEmpty() {
         let days = [day(2026, 12, 1): DayLog(palms: 0, goal: 2)]
         let cells = CalendarMonth.cells(year: 2026, month: 12, firstWeekday: 2, today: day(2026, 12, 3), days: days)
