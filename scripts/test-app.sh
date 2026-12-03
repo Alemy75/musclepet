@@ -31,6 +31,6 @@ done
 # Swift Testing summary ("Test run with …") and XCTest UI-test summary ("Executed N test(s)", skipping empty suites).
 {
   grep -E "error:|✘ Test|Test run with|TEST SUCCEEDED|TEST FAILED|BUILD FAILED" "$LOG" | grep -vE "^\s"
-  grep -E "Executed [1-9][0-9]* tests?," "$LOG" | sed -E 's/^[[:space:]]+//' | sed 's/^/UI: /'
+  grep -E "Executed [1-9][0-9]* tests?," "$LOG" | tail -1 | sed -E 's/^[[:space:]]+//' | sed 's/^/UI: /'
 } | sort -u
 exit $status
