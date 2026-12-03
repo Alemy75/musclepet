@@ -13,7 +13,7 @@ struct EvolutionView: View {
 
     var body: some View {
         ZStack {
-            Color(red: 1.0, green: 0.914, blue: 0.863).ignoresSafeArea()      // lodge wall #ffe9dc
+            Color.lodgeWall.ignoresSafeArea()
             if !reduceMotion {
                 RaysView().ignoresSafeArea().accessibilityHidden(true)
                 ConfettiView().ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)

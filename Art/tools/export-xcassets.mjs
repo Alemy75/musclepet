@@ -1,4 +1,5 @@
-// Rebuilds App/MusclePet/Resources/Assets.xcassets from Art/placeholder.
+// Rebuilds App/MusclePet/Resources/Assets.xcassets and the widget's
+// App/MusclePetWidget/Assets.xcassets (12 beavers and the two palms) from Art/placeholder.
 // Every image is a single vector SVG with "preserves-vector-representation".
 // Run from anywhere: node Art/tools/export-xcassets.mjs (after node Art/tools/build.mjs)
 import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -7,14 +8,11 @@ import { fileURLToPath } from 'node:url';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const art = join(repo, 'Art', 'placeholder');
-const catalog = join(repo, 'App', 'MusclePet', 'Resources', 'Assets.xcassets');
+const appCatalog = join(repo, 'App', 'MusclePet', 'Resources', 'Assets.xcassets');
+const widgetCatalog = join(repo, 'App', 'MusclePetWidget', 'Assets.xcassets');
 
 const info = { info: { author: 'xcode', version: 1 } };
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
-
-rmSync(catalog, { recursive: true, force: true });
-mkdirSync(catalog, { recursive: true });
-writeFileSync(join(catalog, 'Contents.json'), json(info));
 
 /** Asset name → source SVG. Icons get an "icon-" prefix so they never clash with scenes. */
 const sources = [
@@ -27,15 +25,23 @@ const sources = [
   ['palm-guide', join(art, 'illustrations', 'palm-guide.svg')],
 ];
 
-for (const [name, source] of sources) {
-  const set = join(catalog, `${name}.imageset`);
-  mkdirSync(set);
-  copyFileSync(source, join(set, `${name}.svg`));
-  writeFileSync(join(set, 'Contents.json'), json({
-    images: [{ filename: `${name}.svg`, idiom: 'universal' }],
-    ...info,
-    properties: { 'preserves-vector-representation': true },
-  }));
+function writeCatalog(catalog, entries) {
+  rmSync(catalog, { recursive: true, force: true });
+  mkdirSync(catalog, { recursive: true });
+  writeFileSync(join(catalog, 'Contents.json'), json(info));
+  for (const [name, source] of entries) {
+    const set = join(catalog, `${name}.imageset`);
+    mkdirSync(set);
+    copyFileSync(source, join(set, `${name}.svg`));
+    writeFileSync(join(set, 'Contents.json'), json({
+      images: [{ filename: `${name}.svg`, idiom: 'universal' }],
+      ...info,
+      properties: { 'preserves-vector-representation': true },
+    }));
+  }
+  console.log(`wrote ${entries.length} image sets to ${catalog}`);
 }
 
-console.log(`wrote ${sources.length} image sets to ${catalog}`);
+writeCatalog(appCatalog, sources);
+writeCatalog(widgetCatalog, sources.filter(([name]) =>
+  name.startsWith('beaver-') || name === 'icon-palm-full' || name === 'icon-palm-empty'));

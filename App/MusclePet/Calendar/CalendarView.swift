@@ -40,7 +40,7 @@ struct CalendarView: View {
                 }
                 .padding(16)
             }
-            .background(Color(red: 1.0, green: 0.914, blue: 0.863))
+            .background(Color.lodgeWall)
             .navigationTitle("Календарь")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

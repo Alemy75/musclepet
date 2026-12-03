@@ -58,7 +58,7 @@ struct SettingsView: View {
                 Section("Подсказки") {
                     NavigationLink("Что такое ладонь") {
                         ScrollView { PalmGuideView().padding(24) }
-                            .background(Color(red: 1.0, green: 0.914, blue: 0.863))
+                            .background(Color.lodgeWall)
                             .navigationTitle("Что такое ладонь")
                     }
                 }

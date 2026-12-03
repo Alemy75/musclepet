@@ -42,8 +42,11 @@ struct MusclePetApp: App {
         DebugLaunch.apply(to: store)
         let reminders = ReminderScheduler(center: SystemNotificationCenter(), store: store,
                                           settings: { ReminderSettingsStore(defaults: AppGroup.defaults).load() })
-        // reminders follow every change of the data (a log, an undo, a renamed beaver)
-        store.didSave = { Task { await reminders.reschedule() } }
+        // reminders and the widget follow every change of the data (a log, an undo, a renamed beaver)
+        store.didSave = {
+            WidgetBridge.update(from: store)
+            Task { await reminders.reschedule() }
+        }
         UNUserNotificationCenter.current().delegate = notificationDelegate
         self.container = container
         self.store = store
@@ -56,11 +59,13 @@ struct MusclePetApp: App {
             RootView(store: store, home: model, reminders: reminders)
                 // the plan moves with the clock: back in the app, midnight, time-zone and DST changes
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+                    WidgetBridge.update(from: store)
                     Task { await reminders.reschedule() }
                 }
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
+            WidgetBridge.update(from: store)
             Task {
                 // Installs that finished onboarding before reminders existed are asked once here;
                 // after any answer the system never shows the question again.

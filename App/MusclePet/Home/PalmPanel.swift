@@ -1,12 +1,5 @@
 import SwiftUI
 
-extension Color {
-    /// Warm brown text on light panels (visual-style palette).
-    static let ink = Color(red: 0.478, green: 0.294, blue: 0.227)
-    /// Accent coral of the "+ palm" button.
-    static let accentCoral = Color(red: 1.0, green: 0.541, blue: 0.396)
-}
-
 /// The bottom panel: today/yesterday, the palms of the chosen day, "+ palm" and undo.
 struct PalmPanel: View {
     let model: HomeModel

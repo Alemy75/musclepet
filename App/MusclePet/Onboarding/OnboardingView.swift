@@ -8,7 +8,7 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            Color(red: 1.0, green: 0.914, blue: 0.863).ignoresSafeArea()
+            Color.lodgeWall.ignoresSafeArea()
             VStack(spacing: 16) {
                 ScrollView {
                     content

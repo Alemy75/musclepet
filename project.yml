@@ -15,7 +15,10 @@ targets:
     type: application
     platform: iOS
     sources: [App/MusclePet, App/Shared]
-    dependencies: [{ package: MusclePetCore }]
+    dependencies:
+      - package: MusclePetCore
+      - target: MusclePetWidget
+        embed: true
     entitlements:
       path: App/MusclePet/MusclePet.entitlements
       properties:
@@ -32,6 +35,31 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         # The app icon arrives in plan 4 (it needs a PNG); until then no AppIcon set is required.
         ASSETCATALOG_COMPILER_APPICON_NAME: ""
+  MusclePetWidget:
+    type: app-extension
+    platform: iOS
+    sources: [App/MusclePetWidget, App/Shared]
+    dependencies:
+      - package: MusclePetCore
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    entitlements:
+      path: App/MusclePetWidget/MusclePetWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.musclepet]
+    info:
+      path: App/MusclePetWidget/Info.plist
+      properties:
+        CFBundleDisplayName: MusclePet
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.musclepet.MusclePet.Widget
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: ""
+        SKIP_INSTALL: YES
   MusclePetTests:
     type: bundle.unit-test
     platform: iOS
