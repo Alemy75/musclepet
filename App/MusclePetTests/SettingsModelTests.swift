@@ -52,6 +52,15 @@ struct SettingsModelTests {
         #expect(store.name == "Пончик")
     }
 
+    @Test func validNameSavedAsTyped() {                       // final review #10: swipe-dismiss order
+        let store = berlinStore(TestClock(at("2026-12-03 12:00")))
+        let model = SettingsModel(store: store, defaults: freshDefaults())
+        model.name = "Пончик"
+        #expect(store.name == "Пончик")                           // no saveName: the sheet may close first
+        model.name = ""
+        #expect(store.name == "Пончик")                           // an empty field never wipes the name
+    }
+
     @Test func hapticsDefaultOn() {
         let defaults = freshDefaults()
         let model = SettingsModel(store: berlinStore(TestClock(at("2026-12-03 12:00"))), defaults: defaults)

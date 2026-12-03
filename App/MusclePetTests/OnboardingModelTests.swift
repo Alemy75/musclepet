@@ -39,6 +39,16 @@ struct OnboardingModelTests {
         #expect(store.name == "Пончик")
     }
 
+    @Test func nameKeptWhenKilledOnNameStep() {                // final review #4
+        let (first, store) = setup()
+        first.next()
+        first.name = "Пончик"                                      // typed, then the app was killed before "Дальше"
+        #expect(store.name == "Пончик")
+        #expect(OnboardingModel(store: store).name == "Пончик")
+        first.name = "  "
+        #expect(store.name == "Пончик")                           // a cleared field never wipes the name
+    }
+
     @Test func finishMarksDone() {
         let (model, store) = setup()
         model.finish()

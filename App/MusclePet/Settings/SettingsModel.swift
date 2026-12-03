@@ -12,7 +12,10 @@ final class SettingsModel {
     private let store: ProgressStore
     private let defaults: UserDefaults
 
-    var name: String
+    /// A valid name is saved as it is typed: a swipe can close the sheet before it disappears.
+    var name: String {
+        didSet { store.setName(name) }
+    }
     private(set) var canEditGoal = false
     private(set) var goal = 4
     var hapticsEnabled: Bool {

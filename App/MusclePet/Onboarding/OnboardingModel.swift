@@ -12,7 +12,10 @@ enum OnboardingStep: Int, CaseIterable {
 final class OnboardingModel {
     private let store: ProgressStore
     private(set) var step: OnboardingStep = .welcome
-    var name: String
+    /// A valid name is saved as it is typed, so it survives the app being closed on this step.
+    var name: String {
+        didSet { if step == .name { store.setName(name) } }
+    }
 
     init(store: ProgressStore) {
         self.store = store
