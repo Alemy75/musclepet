@@ -100,12 +100,16 @@ final class ProgressStore {
 
     // MARK: Writing
 
+    /// A beaver name is 1–20 characters once surrounding spaces are trimmed.
+    static func isValidName(_ name: String) -> Bool {
+        (1...20).contains(name.trimmingCharacters(in: .whitespacesAndNewlines).count)
+    }
+
     /// Saves the beaver's name: trimmed, 1–20 characters. Anything else keeps the old name.
     @discardableResult
     func setName(_ name: String) -> Bool {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard (1...20).contains(trimmed.count) else { return false }
-        profileRecord().name = trimmed
+        guard Self.isValidName(name) else { return false }
+        profileRecord().name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         save()
         return true
     }

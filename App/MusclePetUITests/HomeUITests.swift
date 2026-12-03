@@ -10,7 +10,7 @@ final class HomeUITests: XCTestCase {
 
     func testLogUndoYesterdayAndRelaunch() {
         let app = XCUIApplication()
-        app.launchArguments = ["-resetData"]
+        app.launchArguments = ["-resetData", "-skipOnboarding"]
         app.launch()
 
         let add = app.buttons["addPalm"]
@@ -43,7 +43,7 @@ final class HomeUITests: XCTestCase {
 
     func testTenPalmsFitOnScreen() {                         // final review #4
         let app = XCUIApplication()
-        app.launchArguments = ["-resetData"]
+        app.launchArguments = ["-resetData", "-skipOnboarding"]
         app.launch()
         let add = app.buttons["addPalm"]
         XCTAssertTrue(add.waitForExistence(timeout: 15))
@@ -59,7 +59,7 @@ final class HomeUITests: XCTestCase {
 
     func testLargeTextKeepsBeaverClear() {                   // final review #5
         let app = XCUIApplication()
-        app.launchArguments = ["-resetData", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launchArguments = ["-resetData", "-skipOnboarding", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         XCTAssertTrue(app.buttons["addPalm"].waitForExistence(timeout: 15))
         let beaver = app.images["beaver"].frame

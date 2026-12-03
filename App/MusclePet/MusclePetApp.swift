@@ -5,6 +5,7 @@ import SwiftUI
 @main
 struct MusclePetApp: App {
     private let container: ModelContainer
+    private let store: ProgressStore
     @State private var model: HomeModel
 
     init() {
@@ -27,12 +28,13 @@ struct MusclePetApp: App {
                                   isFallback: isFallback)
         DebugLaunch.apply(to: store)
         self.container = container
+        self.store = store
         _model = State(initialValue: HomeModel(store: store))
     }
 
     var body: some Scene {
         WindowGroup {
-            HomeView(model: model)
+            RootView(store: store, home: model)
         }
     }
 }
