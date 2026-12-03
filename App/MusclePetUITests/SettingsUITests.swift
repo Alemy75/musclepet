@@ -9,7 +9,7 @@ final class SettingsUITests: XCTestCase {
 
     func testRenameInSettings() {
         let app = XCUIApplication()
-        app.launchArguments = ["-resetData", "-skipOnboarding"]
+        app.launchArguments = ["-resetData", "-skipReminderPrompt", "-skipOnboarding"]
         app.launch()
         let plate = app.buttons["hud"]
         XCTAssertTrue(plate.waitForExistence(timeout: 15))
@@ -26,6 +26,23 @@ final class SettingsUITests: XCTestCase {
 
         XCTAssertTrue(plate.waitForExistence(timeout: 5))
         XCTAssertEqual(plate.label, "Пончик, дней силы: 0")
+    }
+
+    func testReminderSettings() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-resetData", "-skipReminderPrompt", "-skipOnboarding"]
+        app.launch()
+        let plate = app.buttons["hud"]
+        XCTAssertTrue(plate.waitForExistence(timeout: 15))
+        plate.tap()
+
+        let toggle = app.switches["settingsReminders"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["settingsMidday"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["settingsEvening"].exists)
+        attach(app, "settings-reminders")
+        toggle.switches.firstMatch.tap()
+        XCTAssertFalse(app.descendants(matching: .any)["settingsMidday"].waitForExistence(timeout: 2))
     }
 
     private func attach(_ app: XCUIApplication, _ name: String) {

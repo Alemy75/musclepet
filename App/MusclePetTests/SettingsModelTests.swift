@@ -61,6 +61,35 @@ struct SettingsModelTests {
         #expect(store.name == "Пончик")                           // an empty field never wipes the name
     }
 
+    @Test func reminderSettingsPersist() {
+        let store = berlinStore(TestClock(at("2026-12-03 12:00")))
+        let defaults = freshDefaults()
+        let model = SettingsModel(store: store, defaults: defaults)
+        #expect(model.remindersEnabled)
+        #expect(model.midday == ReminderTime(hour: 13, minute: 0))
+        model.remindersEnabled = false
+        model.midday = ReminderTime(hour: 14, minute: 30)
+        model.evening = ReminderTime(hour: 20, minute: 15)
+        let again = SettingsModel(store: store, defaults: defaults)
+        #expect(!again.remindersEnabled)
+        #expect(again.midday == ReminderTime(hour: 14, minute: 30))
+        #expect(again.evening == ReminderTime(hour: 20, minute: 15))
+    }
+
+    @Test func turningRemindersOnAsksPermission() async {        // installs that finished onboarding earlier
+        let store = berlinStore(TestClock(at("2026-12-03 09:00")))
+        let center = FakeNotificationCenter(status: .notDetermined)
+        let scheduler = ReminderScheduler(center: center, store: store, settings: { ReminderSettings() })
+        let model = SettingsModel(store: store, defaults: freshDefaults(), reminders: scheduler)
+        model.remindersEnabled = false
+        await model.pendingUpdate?.value
+        #expect(!center.permissionAsked)
+        model.remindersEnabled = true
+        await model.pendingUpdate?.value
+        #expect(center.permissionAsked)
+        #expect(!center.pending.isEmpty)
+    }
+
     @Test func hapticsDefaultOn() {
         let defaults = freshDefaults()
         let model = SettingsModel(store: berlinStore(TestClock(at("2026-12-03 12:00"))), defaults: defaults)

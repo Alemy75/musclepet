@@ -9,7 +9,7 @@ final class OnboardingUITests: XCTestCase {
 
     func testFirstLaunchOnboarding() {
         let app = XCUIApplication()
-        app.launchArguments = ["-resetData"]
+        app.launchArguments = ["-resetData", "-skipReminderPrompt"]
         app.launch()
 
         let next = app.buttons["onboardingNext"]

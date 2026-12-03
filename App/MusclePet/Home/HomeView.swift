@@ -5,6 +5,7 @@ import SwiftUI
 /// the palm panel at the bottom (design §6.2).
 struct HomeView: View {
     let model: HomeModel
+    var reminders: ReminderScheduler?
     @Environment(\.scenePhase) private var scenePhase
     @State private var panelTop: CGFloat = .infinity
     @State private var hudBottom: CGFloat = 0
@@ -95,7 +96,7 @@ struct HomeView: View {
             CalendarView(store: model.store)
         }
         .sheet(isPresented: $showSettings, onDismiss: model.onAppear) {
-            SettingsView(model: SettingsModel(store: model.store))
+            SettingsView(model: SettingsModel(store: model.store, reminders: reminders))
         }
         .onAppear(perform: model.onAppear)
         .onChange(of: scenePhase) { _, phase in

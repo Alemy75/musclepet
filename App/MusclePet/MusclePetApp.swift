@@ -1,12 +1,16 @@
 import MusclePetCore
 import SwiftData
 import SwiftUI
+import UserNotifications
 
 @main
 struct MusclePetApp: App {
     private let container: ModelContainer
     private let store: ProgressStore
+    private let reminders: ReminderScheduler
+    private let notificationDelegate = NotificationDelegate()
     @State private var model: HomeModel
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         if DebugLaunch.resetData {
@@ -36,14 +40,35 @@ struct MusclePetApp: App {
         let store = ProgressStore(context: container.mainContext, clock: ProgressStore.systemClock(),
                                   isFallback: isFallback)
         DebugLaunch.apply(to: store)
+        let reminders = ReminderScheduler(center: SystemNotificationCenter(), store: store,
+                                          settings: { ReminderSettingsStore(defaults: AppGroup.defaults).load() })
+        // reminders follow every change of the data (a log, an undo, a renamed beaver)
+        store.didSave = { Task { await reminders.reschedule() } }
+        UNUserNotificationCenter.current().delegate = notificationDelegate
         self.container = container
         self.store = store
+        self.reminders = reminders
         _model = State(initialValue: HomeModel(store: store))
     }
 
     var body: some Scene {
         WindowGroup {
-            RootView(store: store, home: model)
+            RootView(store: store, home: model, reminders: reminders)
+                // the plan moves with the clock: back in the app, midnight, time-zone and DST changes
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+                    Task { await reminders.reschedule() }
+                }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task {
+                // Installs that finished onboarding before reminders existed are asked once here;
+                // after any answer the system never shows the question again.
+                if store.onboardingDone, !DebugLaunch.skipReminderPrompt {
+                    await reminders.requestPermissionIfNeeded()
+                }
+                await reminders.reschedule()
+            }
         }
     }
 }

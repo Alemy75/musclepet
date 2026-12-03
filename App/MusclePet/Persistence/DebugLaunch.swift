@@ -6,8 +6,11 @@ import Foundation
 /// - `-resetData` — delete the saved data before opening the store
 /// - `-skipOnboarding` — mark the first-launch onboarding as done
 /// - `-seedStrengthDays N` — on an empty store, log N past strength days
+/// - `-skipReminderPrompt` — no notification question at the end of onboarding
 enum DebugLaunch {
     static var resetData: Bool { arguments.contains("-resetData") }
+    /// `-skipReminderPrompt`: no notification question after onboarding (UI tests).
+    static var skipReminderPrompt: Bool { arguments.contains("-skipReminderPrompt") }
 
     /// `-resetData` also forgets the settings (haptics, reminders), in the group and outside it.
     static func resetSettings() {

@@ -4,20 +4,25 @@ import SwiftUI
 struct RootView: View {
     let store: ProgressStore
     let home: HomeModel
+    let reminders: ReminderScheduler?
     @State private var onboardingDone: Bool
 
-    init(store: ProgressStore, home: HomeModel) {
+    init(store: ProgressStore, home: HomeModel, reminders: ReminderScheduler? = nil) {
         self.store = store
         self.home = home
+        self.reminders = reminders
         _onboardingDone = State(initialValue: store.onboardingDone)
     }
 
     var body: some View {
         if onboardingDone {
-            HomeView(model: home)
+            HomeView(model: home, reminders: reminders)
         } else {
             OnboardingView(model: OnboardingModel(store: store)) {
                 onboardingDone = true
+                // the system question about notifications comes right after "Начать"
+                guard let reminders, !DebugLaunch.skipReminderPrompt else { return }
+                Task { await reminders.requestPermissionIfNeeded() }
             }
         }
     }

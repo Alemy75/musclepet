@@ -9,7 +9,7 @@ final class CalendarUITests: XCTestCase {
 
     func testCalendarShowsStrengthDays() {
         let app = XCUIApplication()
-        app.launchArguments = ["-resetData", "-skipOnboarding", "-seedStrengthDays", "3"]
+        app.launchArguments = ["-resetData", "-skipReminderPrompt", "-skipOnboarding", "-seedStrengthDays", "3"]
         app.launch()
         let open = app.buttons["openCalendar"]
         XCTAssertTrue(open.waitForExistence(timeout: 15))

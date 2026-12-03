@@ -10,7 +10,7 @@ final class HomeUITests: XCTestCase {
 
     func testLogUndoYesterdayAndRelaunch() {
         let app = XCUIApplication()
-        app.launchArguments = ["-resetData", "-skipOnboarding"]
+        app.launchArguments = ["-resetData", "-skipReminderPrompt", "-skipOnboarding"]
         app.launch()
 
         let add = app.buttons["addPalm"]
@@ -35,7 +35,7 @@ final class HomeUITests: XCTestCase {
         attach(app, "3-yesterday")
 
         app.terminate()
-        app.launchArguments = []
+        app.launchArguments = ["-skipReminderPrompt"]                  // keep the data, no system question
         app.launch()
         XCTAssertTrue(count.waitForExistence(timeout: 15))
         XCTAssertEqual(count.label, "1 из 2 ладоней")      // today: two logged, one undone
@@ -44,7 +44,7 @@ final class HomeUITests: XCTestCase {
 
     func testTenPalmsFitOnScreen() {                         // final review #4
         let app = XCUIApplication()
-        app.launchArguments = ["-resetData", "-skipOnboarding"]
+        app.launchArguments = ["-resetData", "-skipReminderPrompt", "-skipOnboarding"]
         app.launch()
         let add = app.buttons["addPalm"]
         XCTAssertTrue(add.waitForExistence(timeout: 15))
@@ -60,7 +60,7 @@ final class HomeUITests: XCTestCase {
 
     func testLargeTextKeepsBeaverClear() {                   // final review #5
         let app = XCUIApplication()
-        app.launchArguments = ["-resetData", "-skipOnboarding", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launchArguments = ["-resetData", "-skipReminderPrompt", "-skipOnboarding", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         XCTAssertTrue(app.buttons["addPalm"].waitForExistence(timeout: 15))
         let beaver = app.images["beaver"].frame

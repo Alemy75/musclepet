@@ -45,6 +45,13 @@ public struct PlannedReminder: Sendable, Equatable {
     /// Palms still missing for the goal (evening reminders), otherwise 0.
     public let palmsLeft: Int
 
+    public init(kind: ReminderKind, day: DayKey, fireAt: DateComponents, palmsLeft: Int) {
+        self.kind = kind
+        self.day = day
+        self.fireAt = fireAt
+        self.palmsLeft = palmsLeft
+    }
+
     public var id: String { "reminder-\(kind.rawValue)-\(day.number)" }
 }
 

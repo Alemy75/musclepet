@@ -1,3 +1,4 @@
+import MusclePetCore
 import SwiftUI
 
 /// Settings, opened by tapping the beaver's name plate (design §6.5).
@@ -27,6 +28,29 @@ struct SettingsView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                Section {
+                    Toggle("Напоминать", isOn: $model.remindersEnabled)
+                        .accessibilityIdentifier("settingsReminders")
+                    if model.remindersEnabled {
+                        DatePicker("Днём", selection: time(\.midday), displayedComponents: .hourAndMinute)
+                            .accessibilityIdentifier("settingsMidday")
+                        DatePicker("Вечером", selection: time(\.evening), displayedComponents: .hourAndMinute)
+                            .accessibilityIdentifier("settingsEvening")
+                    }
+                } header: {
+                    Text("Напоминания")
+                } footer: {
+                    if model.notificationsDenied {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Уведомления выключены в настройках iPhone")
+                            Button("Открыть настройки") {
+                                if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                                    UIApplication.shared.open(url)
+                                }
+                            }
+                        }
+                    }
+                }
                 Section("Отклик") {
                     Toggle("Вибрация при записи", isOn: $model.hapticsEnabled)
                         .accessibilityIdentifier("settingsHaptics")
@@ -53,6 +77,19 @@ struct SettingsView: View {
         }
         .tint(Color.accentCoral)
         .onDisappear(perform: model.saveName)
+        .task { await model.refreshPermission() }
+    }
+
+    /// A reminder time as the `Date` a time picker wants (only hour and minute matter).
+    private func time(_ keyPath: ReferenceWritableKeyPath<SettingsModel, ReminderTime>) -> Binding<Date> {
+        Binding {
+            let value = model[keyPath: keyPath]
+            return Calendar.current.date(from: DateComponents(year: 2001, month: 1, day: 1,
+                                                              hour: value.hour, minute: value.minute)) ?? .now
+        } set: { date in
+            let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+            model[keyPath: keyPath] = ReminderTime(hour: parts.hour ?? 0, minute: parts.minute ?? 0)
+        }
     }
 
     private func stepButton(_ title: String, delta: Int, id: String, label: LocalizedStringKey) -> some View {

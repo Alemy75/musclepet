@@ -9,7 +9,7 @@ final class EvolutionUITests: XCTestCase {
 
     func testSeventhStrengthDayShowsEvolution() {
         let app = XCUIApplication()
-        app.launchArguments = ["-resetData", "-skipOnboarding", "-seedStrengthDays", "6"]
+        app.launchArguments = ["-resetData", "-skipReminderPrompt", "-skipOnboarding", "-seedStrengthDays", "6"]
         app.launch()
         let add = app.buttons["addPalm"]
         XCTAssertTrue(add.waitForExistence(timeout: 15))
@@ -35,7 +35,7 @@ final class EvolutionUITests: XCTestCase {
 
     func testCeilingQuestionAfterEvolution() {
         let app = XCUIApplication()
-        app.launchArguments = ["-resetData", "-skipOnboarding", "-seedStrengthDays", "33"]
+        app.launchArguments = ["-resetData", "-skipReminderPrompt", "-skipOnboarding", "-seedStrengthDays", "33"]
         app.launch()
         XCTAssertTrue(app.descendants(matching: .any)["evolution"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts["Бобби стал взрослым!"].exists)
@@ -52,7 +52,7 @@ final class EvolutionUITests: XCTestCase {
 
     func testEvolutionAtLargestText() {                      // final review #3: run it on the iPhone SE too
         let app = XCUIApplication()
-        app.launchArguments = ["-resetData", "-skipOnboarding", "-seedStrengthDays", "6",
+        app.launchArguments = ["-resetData", "-skipReminderPrompt", "-skipOnboarding", "-seedStrengthDays", "6",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         let add = app.buttons["addPalm"]
