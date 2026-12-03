@@ -8,6 +8,9 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var panelTop: CGFloat = .infinity
     @State private var hudBottom: CGFloat = 0
+    /// The evolution on screen. It appears a moment after the model asks for it,
+    /// so the beaver's "goal reached" celebration plays first.
+    @State private var shownEvolution: EvolutionMoment?
 
     /// Lodge art is 390×844 pt; the beaver (260 pt wide) stands with its feet on the rug at (195, 600).
     private static let artSize = CGSize(width: 390, height: 844)
@@ -44,6 +47,24 @@ struct HomeView: View {
         .overlay(alignment: .bottom) {
             PalmPanel(model: model)
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { panelTop = $0 }
+        }
+        .overlay {
+            if let moment = shownEvolution {
+                EvolutionView(moment: moment, name: model.name, onDone: model.finishEvolution)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: shownEvolution)
+        .task(id: model.evolution) {
+            guard let moment = model.evolution else {
+                shownEvolution = nil
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(800))
+            shownEvolution = moment
+        }
+        .sheet(isPresented: Binding(get: { model.askingCeiling && shownEvolution == nil }, set: { _ in })) {
+            CeilingQuestionView(goal: model.currentGoalForQuestion, onAnswer: model.answerCeiling)
         }
         .onAppear(perform: model.onAppear)
         .onChange(of: scenePhase) { _, phase in
