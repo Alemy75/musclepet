@@ -32,6 +32,13 @@ struct DayClockTests {
         }
     }
 
+    @Test func dayNumberRoundTrip() {
+        #expect(d(2026, 12, 3).number == 20261203)
+        #expect(DayKey(number: 20261203) == d(2026, 12, 3))
+        #expect(DayKey(number: 20260230) == nil)
+        #expect(DayKey(number: 20261301) == nil)
+    }
+
     @Test func dayArithmetic() {
         #expect(d(2026, 3, 1).adding(days: -1) == d(2026, 2, 28))
         #expect(d(2026, 12, 31).adding(days: 1) == d(2027, 1, 1))

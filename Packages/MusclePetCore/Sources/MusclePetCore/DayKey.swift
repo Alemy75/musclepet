@@ -47,4 +47,19 @@ extension DayKey {
     public func days(to other: DayKey) -> Int {
         Self.civilCalendar.dateComponents([.day], from: noon, to: other.noon).day!
     }
+
+    /// The day as one sortable number, `yyyymmdd` (e.g. 20261203), for storage.
+    public var number: Int { year * 10_000 + month * 100 + day }
+
+    /// The day from a `yyyymmdd` number; `nil` if no such calendar date exists.
+    public init?(number: Int) {
+        let year = number / 10_000, month = number / 100 % 100, day = number % 100
+        guard (1...12).contains(month), (1...31).contains(day),
+              let date = Self.civilCalendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12)) else {
+            return nil
+        }
+        let back = Self.civilCalendar.dateComponents([.year, .month, .day], from: date)
+        guard back.year == year, back.month == month, back.day == day else { return nil }
+        self.init(year: year, month: month, day: day)
+    }
 }

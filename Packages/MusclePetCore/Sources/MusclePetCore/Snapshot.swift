@@ -66,6 +66,18 @@ extension ProgressEngine {
         return result
     }
 
+    /// Animations for a palm logged on `day` (today or a back-filled yesterday).
+    /// A day boundary between the two snapshots (a tap right at 04:00) gives no reactions.
+    public func reactionsForLog(on day: DayKey, before: ProgressSnapshot, after: ProgressSnapshot) -> [PetReaction] {
+        guard before.today == after.today else { return [] }
+        if day == after.today { return reactions(before: before, after: after) }
+        var result: [PetReaction] = [.eat]
+        let wasLonely = before.mood == .sleepy || before.mood == .sad
+        let isBack = after.mood == .normal || after.mood == .happy
+        if wasLonely && isBack { result.append(.welcomeBack) }
+        return result
+    }
+
     private func isEditable(_ day: DayKey, today: DayKey) -> Bool {
         day == today || day == today.adding(days: -1)
     }
