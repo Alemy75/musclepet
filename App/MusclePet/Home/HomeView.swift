@@ -7,6 +7,7 @@ struct HomeView: View {
     let model: HomeModel
     @Environment(\.scenePhase) private var scenePhase
     @State private var panelTop: CGFloat = .infinity
+    @State private var hudBottom: CGFloat = 0
 
     /// Lodge art is 390×844 pt; the beaver (260 pt wide) stands with its feet on the rug at (195, 600).
     private static let artSize = CGSize(width: 390, height: 844)
@@ -20,9 +21,11 @@ struct HomeView: View {
             let scale = max(geo.size.width / Self.artSize.width, geo.size.height / Self.artSize.height)
             let origin = CGPoint(x: (geo.size.width - Self.artSize.width * scale) / 2,
                                  y: (geo.size.height - Self.artSize.height * scale) / 2)
-            let width = Self.beaverWidth * scale
-            // On short screens the panel would cover the rug: then the beaver stands just above the panel.
+            // On short screens or with large text the panel would cover the rug: then the beaver stands
+            // just above the panel and, if needed, shrinks so it never runs under the name plate.
             let feetY = min(origin.y + Self.feet.y * scale, panelTop - 12)
+            let fitsBetween = (feetY - (hudBottom + 8)) / Self.feetFraction
+            let width = max(60, min(Self.beaverWidth * scale, fitsBetween))
             ZStack {
                 Image("lodge")
                     .resizable()
@@ -35,7 +38,9 @@ struct HomeView: View {
             }
         }
         .ignoresSafeArea()
-        .overlay(alignment: .top) { hud }
+        .overlay(alignment: .top) {
+            hud.onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { hudBottom = $0 }
+        }
         .overlay(alignment: .bottom) {
             PalmPanel(model: model)
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { panelTop = $0 }
@@ -90,6 +95,7 @@ struct HomeView: View {
             .background(.white, in: Capsule())
             .accessibilityElement(children: .combine)
             .accessibilityLabel("\(model.name), дней силы: \(model.strengthDays)")
+            .accessibilityIdentifier("hud")
         }
         .padding(.horizontal, 16)
         .padding(.top, 4)

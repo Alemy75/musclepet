@@ -44,7 +44,8 @@ struct PetView: View {
             .scaleEffect(grow, anchor: .bottom)
             .rotationEffect(.degrees(tilt), anchor: .bottom)
             .offset(y: hop)
-            .accessibilityHidden(true)
+            .accessibilityLabel(Text("Бобёр"))
+            .accessibilityIdentifier("beaver")
             .onAppear {
                 if shownStage == nil { shownStage = stage }
                 guard !reduceMotion else { return }

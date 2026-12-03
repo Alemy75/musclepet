@@ -57,6 +57,19 @@ final class HomeUITests: XCTestCase {
         XCTAssertLessThanOrEqual(panel.maxX, screen.maxX - 13.5)
     }
 
+    func testLargeTextKeepsBeaverClear() {                   // final review #5
+        let app = XCUIApplication()
+        app.launchArguments = ["-resetData", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        XCTAssertTrue(app.buttons["addPalm"].waitForExistence(timeout: 15))
+        let beaver = app.images["beaver"].frame
+        let hud = app.descendants(matching: .any)["hud"].frame
+        let panel = app.otherElements["panel"].frame
+        attach(app, "6-large-text")
+        XCTAssertGreaterThanOrEqual(beaver.minY, hud.maxY, "beaver runs under the name plate")
+        XCTAssertLessThanOrEqual(beaver.maxY, panel.minY + 1, "panel covers the beaver")
+    }
+
     private func attach(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
