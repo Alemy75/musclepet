@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { drawBeaver, STAGES, MOODS } from './beaver.mjs';
+import { ICONS, ICON_LABELS } from './icons.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'placeholder');
 const write = (rel, content) => {
@@ -33,6 +34,12 @@ const rows = MOODS.map((mood) =>
   '</tr>').join('\n');
 const files = Object.keys(svgs);
 
+for (const [name, svg] of Object.entries(ICONS)) write(`icons/${name}.svg`, svg);
+// Each icon at app sizes (64, 32, 20 pt) on the panel colour it will sit on.
+const iconCards = Object.entries(ICONS).map(([name, svg]) =>
+  `<figure><div class="sizes">${[64, 32, 20].map((px) => `<img src="${dataUri(svg)}" width="${px}" height="${px}" alt="">`).join('')}</div>` +
+  `<figcaption>${ICON_LABELS[name]}<br><code>${name}</code></figcaption></figure>`).join('\n');
+
 write('index.html', `<!doctype html>
 <html lang="ru">
 <head>
@@ -48,6 +55,12 @@ write('index.html', `<!doctype html>
   thead th { text-align: center; }
   td { background: linear-gradient(#ffe9dc 0 74%, #f7c9a9 74%); border-radius: 12px; padding: 4px; }
   td img { display: block; width: 100%; max-width: 170px; height: auto; }
+  h2 { font-size: 16px; margin: 24px 0 4px; }
+  .icons { display: flex; flex-wrap: wrap; gap: 10px; }
+  figure { margin: 0; padding: 10px; background: #fff; border: 1px solid #f1dccd; border-radius: 12px; width: 150px; }
+  .sizes { display: flex; align-items: flex-end; gap: 8px; min-height: 64px; }
+  figcaption { margin-top: 6px; font-size: 12px; color: #7a4b3a; }
+  figcaption code { font-size: 11px; color: #a07a66; }
 </style>
 </head>
 <body>
@@ -59,8 +72,13 @@ write('index.html', `<!doctype html>
 ${rows}
 </tbody>
 </table>
+<h2>Иконки</h2>
+<p>Размеры 64, 32 и 20 точек: так они будут выглядеть в интерфейсе.</p>
+<div class="icons">
+${iconCards}
+</div>
 </body>
 </html>
 `);
 
-console.log(`wrote ${files.length} beaver SVGs and index.html to ${root}`);
+console.log(`wrote ${files.length} beaver SVGs, ${Object.keys(ICONS).length} icons and index.html to ${root}`);
