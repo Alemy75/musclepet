@@ -53,3 +53,39 @@ extension SchemaV1 {
         }
     }
 }
+
+// The models schema version 2 adds (see Schema.swift).
+extension SchemaV2 {
+    /// One entry of a goal after protein, e.g. a glass of water. Its day is fixed when logged.
+    @Model
+    final class GoalEntry {
+        /// `GoalID.rawValue`.
+        var goal: String
+        var createdAt: Date
+        /// The app day (04:00 boundary) as `yyyymmdd`.
+        var dayNumber: Int
+
+        init(goal: String, createdAt: Date, dayNumber: Int) {
+            self.goal = goal
+            self.createdAt = createdAt
+            self.dayNumber = dayNumber
+        }
+    }
+
+    /// A goal's target for one day, fixed the first time the day is touched.
+    @Model
+    final class GoalDayRecord {
+        /// "water-20261203": one record per goal and day (iOS 17 has no compound unique keys).
+        @Attribute(.unique) var key: String
+        var goal: String
+        var dayNumber: Int
+        var target: Int
+
+        init(goal: String, dayNumber: Int, target: Int) {
+            self.key = "\(goal)-\(dayNumber)"
+            self.goal = goal
+            self.dayNumber = dayNumber
+            self.target = target
+        }
+    }
+}

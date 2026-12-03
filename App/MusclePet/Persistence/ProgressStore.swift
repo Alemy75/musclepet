@@ -18,29 +18,35 @@ final class ProgressStore {
     let isFallback: Bool
     /// Called after every successful save: reminders and the widget follow the data from here.
     var didSave: (@MainActor () -> Void)?
-    /// `days()` for the current app day; dropped on every save and when the day changes,
-    /// and never used while the context holds unsaved changes (seeding inserts before saving).
-    /// One palm tap reads the days about 20 times, and the history only grows.
-    private var daysCache: (today: DayKey, days: [DayKey: DayLog])?
+    /// The day logs of each goal for the current app day; dropped on every save and when the
+    /// day changes, and never used while the context holds unsaved changes (seeding inserts
+    /// before saving). One palm tap reads the days about 20 times, and the history only grows.
+    private var daysCache: [GoalID: (today: DayKey, days: [DayKey: DayLog])] = [:]
+    /// Where the water goal setting lives (the shared defaults; tests pass their own).
+    private let waterDefaults: UserDefaults
 
     convenience init(context: ModelContext, engine: ProgressEngine = ProgressEngine(), clock: DayClock,
-                     now: @escaping () -> Date = Date.init, isFallback: Bool = false) {
-        self.init(context: context, engine: engine, clock: clock, now: now, ownedContainer: nil, isFallback: isFallback)
+                     now: @escaping () -> Date = Date.init, isFallback: Bool = false,
+                     waterDefaults: UserDefaults = AppGroup.defaults) {
+        self.init(context: context, engine: engine, clock: clock, now: now, ownedContainer: nil, isFallback: isFallback,
+                  waterDefaults: waterDefaults)
     }
 
     private init(context: ModelContext, engine: ProgressEngine, clock: DayClock,
-                 now: @escaping () -> Date, ownedContainer: ModelContainer?, isFallback: Bool) {
+                 now: @escaping () -> Date, ownedContainer: ModelContainer?, isFallback: Bool,
+                 waterDefaults: UserDefaults) {
         self.context = context
         self.engine = engine
         self.clock = clock
         self.now = now
         self.ownedContainer = ownedContainer
         self.isFallback = isFallback
+        self.waterDefaults = waterDefaults
     }
 
     /// The versioned store at `url`, or an in-memory one for `nil`.
     static func makeContainer(at url: URL?) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV1.self)
+        let schema = Schema(versionedSchema: SchemaV2.self)
         let configuration: ModelConfiguration
         if let url {
             // The store's folder does not exist on first launch.
@@ -73,10 +79,11 @@ final class ProgressStore {
         for file in StoreLocation.allStoreFiles() { try? FileManager.default.removeItem(at: file) }
     }
 
-    static func inMemory(clock: DayClock, now: @escaping () -> Date, isFallback: Bool = false) -> ProgressStore {
+    static func inMemory(clock: DayClock, now: @escaping () -> Date, isFallback: Bool = false,
+                         waterDefaults: UserDefaults = AppGroup.defaults) -> ProgressStore {
         let container = try! makeContainer(at: nil)
         return ProgressStore(context: container.mainContext, engine: ProgressEngine(), clock: clock,
-                             now: now, ownedContainer: container, isFallback: isFallback)
+                             now: now, ownedContainer: container, isFallback: isFallback, waterDefaults: waterDefaults)
     }
 
     var today: DayKey { clock.dayKey(for: now()) }
@@ -86,9 +93,18 @@ final class ProgressStore {
 
     // MARK: Reading
 
+    /// The day logs of a goal. For water `palms` counts glasses and `goal` is the water goal.
+    func days(for goal: GoalID) -> [DayKey: DayLog] {
+        switch goal {
+        case .protein: days()
+        case .water: goalDays(.water)
+        }
+    }
+
+    /// Protein's day logs (palms and the day's goal).
     func days() -> [DayKey: DayLog] {
         let today = self.today
-        if let cache = daysCache, cache.today == today, !context.hasChanges { return cache.days }
+        if let cache = daysCache[.protein], cache.today == today, !context.hasChanges { return cache.days }
         let entries = fetch(FetchDescriptor<PalmEntry>())
         var palms: [Int: Int] = [:]
         for entry in entries { palms[entry.dayNumber, default: 0] += 1 }
@@ -103,8 +119,87 @@ final class ProgressStore {
             guard let day = DayKey(number: number), result[day] == nil else { continue }
             result[day] = DayLog(palms: count, goal: engine.goalForDay(day, today: today, days: result, profile: profile))
         }
-        daysCache = context.hasChanges ? nil : (today, result)
+        daysCache[.protein] = context.hasChanges ? nil : (today, result)
         return result
+    }
+
+    /// A goal is open once the user has seen its stage.
+    func isUnlocked(_ goal: GoalID) -> Bool {
+        engine.isUnlocked(goal, profile: profile())
+    }
+
+    /// Logs one entry of `goal` (a palm or a glass) on today or yesterday.
+    @discardableResult
+    func log(_ goal: GoalID, on day: DayKey) -> Bool {
+        switch goal {
+        case .protein:
+            return logPalm(on: day)
+        case .water:
+            guard isUnlocked(.water), engine.canLog(.water, on: day, today: today, days: goalDays(.water)) else { return false }
+            ensureGoalDayRecord(.water, for: day)
+            context.insert(GoalEntry(goal: GoalID.water.rawValue, createdAt: now(), dayNumber: day.number))
+            save()
+            return true
+        }
+    }
+
+    /// Removes the most recent entry of `goal` on `day`.
+    @discardableResult
+    func undo(_ goal: GoalID, on day: DayKey) -> Bool {
+        switch goal {
+        case .protein:
+            return undoPalm(on: day)
+        case .water:
+            guard engine.canUndo(.water, on: day, today: today, days: goalDays(.water)) else { return false }
+            let name = goal.rawValue, number = day.number
+            var descriptor = FetchDescriptor<GoalEntry>(predicate: #Predicate { $0.goal == name && $0.dayNumber == number },
+                                                        sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+            descriptor.fetchLimit = 1
+            guard let latest = fetch(descriptor).first else { return false }
+            context.delete(latest)
+            save()
+            return true
+        }
+    }
+
+    /// Entries and day targets of a goal kept in `GoalEntry` / `GoalDayRecord`. A day with
+    /// entries but no target (should not happen) gets the goal the settings give now.
+    private func goalDays(_ goal: GoalID) -> [DayKey: DayLog] {
+        let today = self.today
+        if let cache = daysCache[goal], cache.today == today, !context.hasChanges { return cache.days }
+        let name = goal.rawValue
+        var counts: [Int: Int] = [:]
+        for entry in fetch(FetchDescriptor<GoalEntry>(predicate: #Predicate { $0.goal == name })) {
+            counts[entry.dayNumber, default: 0] += 1
+        }
+        var targets: [Int: Int] = [:]
+        for record in fetch(FetchDescriptor<GoalDayRecord>(predicate: #Predicate { $0.goal == name })) {
+            targets[record.dayNumber] = record.target
+        }
+        var result: [DayKey: DayLog] = [:]
+        for number in Set(counts.keys).union(targets.keys) {
+            guard let day = DayKey(number: number) else { continue }
+            result[day] = DayLog(palms: counts[number] ?? 0, goal: targets[number] ?? newDayTarget(goal))
+        }
+        daysCache[goal] = context.hasChanges ? nil : (today, result)
+        return result
+    }
+
+    /// The target a goal's new day gets.
+    private func newDayTarget(_ goal: GoalID) -> Int {
+        switch goal {
+        case .protein: engine.goalForNewDay(stage: engine.currentStage(days: days(), profile: profile()),
+                                            goalOverride: profile().goalOverride)
+        case .water: engine.waterGoal(setting: WaterSettings.goal(defaults: waterDefaults))
+        }
+    }
+
+    /// Fixes a goal's target for `day` the first time the day is touched (water: from the settings).
+    private func ensureGoalDayRecord(_ goal: GoalID, for day: DayKey) {
+        let key = "\(goal.rawValue)-\(day.number)"
+        guard fetch(FetchDescriptor<GoalDayRecord>(predicate: #Predicate { $0.key == key })).isEmpty else { return }
+        context.insert(GoalDayRecord(goal: goal.rawValue, dayNumber: day.number, target: newDayTarget(goal)))
+        save()
     }
 
     func profile() -> ProfileState {
@@ -261,7 +356,7 @@ final class ProgressStore {
     }
 
     private func save() {
-        daysCache = nil
+        daysCache = [:]
         do {
             try context.save()
         } catch {

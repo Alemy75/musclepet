@@ -27,7 +27,8 @@ final class TestClock {
 
 @MainActor
 func berlinStore(_ clock: TestClock) -> ProgressStore {
-    ProgressStore.inMemory(clock: DayClock(calendar: calendar("Europe/Berlin")), now: { clock.now })
+    ProgressStore.inMemory(clock: DayClock(calendar: calendar("Europe/Berlin")), now: { clock.now },
+                           waterDefaults: freshDefaults())
 }
 
 /// Logs `count` palms on the store's current day.
