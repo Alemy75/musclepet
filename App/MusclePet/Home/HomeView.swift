@@ -12,6 +12,7 @@ struct HomeView: View {
     /// so the beaver's "goal reached" celebration plays first.
     @State private var shownEvolution: EvolutionMoment?
     @State private var showCalendar = false
+    @State private var showSettings = false
 
     /// Lodge art is 390×844 pt; the beaver (260 pt wide) stands with its feet on the rug at (195, 600).
     private static let artSize = CGSize(width: 390, height: 844)
@@ -70,6 +71,9 @@ struct HomeView: View {
         .sheet(isPresented: $showCalendar) {
             CalendarView(store: model.store)
         }
+        .sheet(isPresented: $showSettings, onDismiss: model.onAppear) {
+            SettingsView(model: SettingsModel(store: model.store))
+        }
         .onAppear(perform: model.onAppear)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { model.onAppear() }
@@ -109,20 +113,24 @@ struct HomeView: View {
             .accessibilityLabel("Календарь")
             .accessibilityIdentifier("openCalendar")
             Spacer()
-            HStack(spacing: 6) {
-                Text("\(model.name) · \(model.strengthDays)")
-                    .font(.subheadline.weight(.bold))
-                Image("icon-strength-day")
-                    .resizable()
-                    .frame(width: 22, height: 22)
-                    .accessibilityHidden(true)
+            // Tapping the name plate opens the settings (design §6.2: no separate gear icon).
+            Button { showSettings = true } label: {
+                HStack(spacing: 6) {
+                    Text("\(model.name) · \(model.strengthDays)")
+                        .font(.subheadline.weight(.bold))
+                    Image("icon-strength-day")
+                        .resizable()
+                        .frame(width: 22, height: 22)
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(Color.ink)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(.white, in: Capsule())
             }
-            .foregroundStyle(Color.ink)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(.white, in: Capsule())
-            .accessibilityElement(children: .combine)
+            .buttonStyle(.plain)
             .accessibilityLabel("\(model.name), дней силы: \(model.strengthDays)")
+            .accessibilityHint("Открыть настройки")
             .accessibilityIdentifier("hud")
         }
         .padding(.horizontal, 16)

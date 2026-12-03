@@ -11,6 +11,7 @@ extension Color {
 struct PalmPanel: View {
     let model: HomeModel
     @State private var hideUndoTask: Task<Void, Never>?
+    @AppStorage(SettingsModel.hapticsKey) private var hapticsEnabled = true
 
     var body: some View {
         VStack(spacing: 10) {
@@ -70,7 +71,8 @@ struct PalmPanel: View {
         }
         .padding(.horizontal, 14)
         .padding(.bottom, 8)
-        .sensoryFeedback(.impact(weight: .light), trigger: model.selectedPalms) { old, new in new > old }
+        // only a real log tap, never a launch or a day switch; off when the user turned it off
+        .sensoryFeedback(.impact(weight: .light), trigger: model.logCount) { _, _ in hapticsEnabled }
         .animation(.easeInOut(duration: 0.2), value: model.undoVisible)
     }
 
