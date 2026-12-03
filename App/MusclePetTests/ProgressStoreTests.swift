@@ -1,0 +1,97 @@
+import Foundation
+import MusclePetCore
+import SwiftData
+import Testing
+@testable import MusclePet
+
+@MainActor
+struct ProgressStoreTests {
+    @Test func logAndUndoToday() {
+        let clock = TestClock(at("2026-12-03 12:00"))
+        let store = berlinStore(clock)
+        let today = store.today
+        #expect(store.logPalm(on: today))
+        #expect(store.logPalm(on: today))
+        #expect(store.days()[today] == DayLog(palms: 2, goal: 2))
+        #expect(store.undoPalm(on: today))
+        #expect(store.days()[today] == DayLog(palms: 1, goal: 2))
+    }
+
+    @Test func goalIsFixedAtDayStart() {
+        let clock = TestClock(at("2026-12-01 12:00"))
+        let store = berlinStore(clock)
+        for day in 1...7 {
+            clock.now = at("2026-12-0\(day) 12:00")
+            log(store, 2)
+        }
+        // the 7th strength day made a teen, but today's goal was fixed at 2 this morning
+        #expect(store.days()[store.today]?.goal == 2)
+        clock.now = at("2026-12-08 09:00")
+        store.ensureDayRecord(for: store.today)
+        #expect(store.days()[store.today]?.goal == 3)
+    }
+
+    @Test func tenPalmsCap() {                                   // Review Focus 4
+        let clock = TestClock(at("2026-12-03 12:00"))
+        let store = berlinStore(clock)
+        var results: [Bool] = []
+        for _ in 0..<11 { results.append(store.logPalm(on: store.today)) }
+        #expect(store.days()[store.today]?.palms == 10)
+        #expect(results.last == false)
+    }
+
+    @Test func onlyTodayAndYesterday() {
+        let clock = TestClock(at("2026-12-03 12:00"))
+        let store = berlinStore(clock)
+        #expect(!store.logPalm(on: store.today.adding(days: -2)))
+        #expect(store.logPalm(on: store.today.adding(days: -1)))
+    }
+
+    @Test func firstDayYesterday() {                              // Review Focus 5
+        let clock = TestClock(at("2026-12-03 12:00"))
+        let store = berlinStore(clock)
+        _ = store.profile()
+        let yesterday = store.today.adding(days: -1)
+        #expect(store.logPalm(on: yesterday))
+        #expect(store.days()[yesterday]?.goal == 2)
+        #expect(store.snapshot().mood == .normal)
+    }
+
+    @Test func timeZoneTravelKeepsDays() throws {                 // Review Focus 1
+        let container = try ProgressStore.makeContainer(inMemory: true)
+        let instant = at("2026-12-03 23:00")                       // Berlin: Dec 3; Tokyo: Dec 4, 07:00
+        let berlin = ProgressStore(context: container.mainContext, clock: DayClock(calendar: calendar("Europe/Berlin")), now: { instant })
+        berlin.logPalm(on: berlin.today)
+        let tokyo = ProgressStore(context: container.mainContext, clock: DayClock(calendar: calendar("Asia/Tokyo")), now: { instant })
+        #expect(tokyo.today == DayKey(year: 2026, month: 12, day: 4))
+        let days = tokyo.days()
+        #expect(days[DayKey(year: 2026, month: 12, day: 3)]?.palms == 1)
+        #expect(days[DayKey(year: 2026, month: 12, day: 4)] == nil)
+    }
+
+    @Test func unknownShownEventIsIgnored() throws {
+        let clock = TestClock(at("2026-12-03 12:00"))
+        let store = berlinStore(clock)
+        _ = store.profile()
+        let record = try #require(try store.context.fetch(FetchDescriptor<PetProfileRecord>()).first)
+        record.shownEvents = ["futureEvent", "evolvedToTeen"]
+        #expect(store.profile().shownEvents == [.evolvedToTeen])
+    }
+
+    @Test func markShownPersistsTheStage() {
+        let clock = TestClock(at("2026-12-03 12:00"))
+        let store = berlinStore(clock)
+        store.markShown(.evolved(to: .teen))
+        #expect(store.profile().highestStage == .teen)
+        #expect(store.profile().shownEvents.contains(.evolvedToTeen))
+    }
+
+    @Test func newProfileIsNamedBobbi() {
+        let clock = TestClock(at("2026-12-03 12:00"))
+        let store = berlinStore(clock)
+        #expect(store.profile().createdDay == store.today)
+        #expect(store.name == "Бобби")
+        store.setName("Пончик")
+        #expect(store.name == "Пончик")
+    }
+}

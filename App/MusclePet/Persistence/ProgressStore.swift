@@ -1,0 +1,148 @@
+import Foundation
+import MusclePetCore
+import SwiftData
+
+/// Bridges SwiftData storage and the pure rules of `MusclePetCore`.
+/// Everything the core needs is read from storage on demand; all writes go through here.
+@MainActor
+final class ProgressStore {
+    let context: ModelContext
+    let engine: ProgressEngine
+    let clock: DayClock
+    private let now: () -> Date
+    /// Keeps an in-memory container alive for previews and tests.
+    private let ownedContainer: ModelContainer?
+
+    convenience init(context: ModelContext, engine: ProgressEngine = ProgressEngine(), clock: DayClock,
+                     now: @escaping () -> Date = Date.init) {
+        self.init(context: context, engine: engine, clock: clock, now: now, ownedContainer: nil)
+    }
+
+    private init(context: ModelContext, engine: ProgressEngine, clock: DayClock,
+                 now: @escaping () -> Date, ownedContainer: ModelContainer?) {
+        self.context = context
+        self.engine = engine
+        self.clock = clock
+        self.now = now
+        self.ownedContainer = ownedContainer
+    }
+
+    static func makeContainer(inMemory: Bool) throws -> ModelContainer {
+        let schema = Schema([PalmEntry.self, DayRecord.self, PetProfileRecord.self])
+        return try ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: inMemory))
+    }
+
+    static func inMemory(clock: DayClock, now: @escaping () -> Date) -> ProgressStore {
+        let container = try! makeContainer(inMemory: true)
+        return ProgressStore(context: container.mainContext, engine: ProgressEngine(), clock: clock,
+                             now: now, ownedContainer: container)
+    }
+
+    var today: DayKey { clock.dayKey(for: now()) }
+
+    // MARK: Reading
+
+    func days() -> [DayKey: DayLog] {
+        let entries = fetch(FetchDescriptor<PalmEntry>())
+        var palms: [Int: Int] = [:]
+        for entry in entries { palms[entry.dayNumber, default: 0] += 1 }
+        var result: [DayKey: DayLog] = [:]
+        for record in fetch(FetchDescriptor<DayRecord>()) {
+            guard let day = DayKey(number: record.dayNumber) else { continue }
+            result[day] = DayLog(palms: palms[record.dayNumber] ?? 0, goal: record.goal)
+        }
+        // Palms without a day record should not exist; if they do, give them the goal history implies.
+        let profile = profile()
+        for (number, count) in palms.sorted(by: { $0.key < $1.key }) {
+            guard let day = DayKey(number: number), result[day] == nil else { continue }
+            result[day] = DayLog(palms: count, goal: engine.goalForDay(day, today: today, days: result, profile: profile))
+        }
+        return result
+    }
+
+    func profile() -> ProfileState {
+        let record = profileRecord()
+        return ProfileState(
+            createdDay: DayKey(number: record.createdDayNumber) ?? today,
+            highestStage: Stage(rawValue: record.highestStage) ?? .baby,
+            shownEvents: Set(record.shownEvents.compactMap(ShownEvent.init(rawValue:))),
+            goalOverride: record.goalOverride
+        )
+    }
+
+    var name: String { profileRecord().name }
+
+    func snapshot() -> ProgressSnapshot {
+        engine.snapshot(today: today, days: days(), profile: profile())
+    }
+
+    // MARK: Writing
+
+    func setName(_ name: String) {
+        profileRecord().name = name
+        save()
+    }
+
+    /// Fixes the goal of `day` the first time the day is touched.
+    func ensureDayRecord(for day: DayKey) {
+        let number = day.number
+        let existing = fetch(FetchDescriptor<DayRecord>(predicate: #Predicate { $0.dayNumber == number }))
+        guard existing.isEmpty else { return }
+        let goal = engine.goalForDay(day, today: today, days: days(), profile: profile())
+        context.insert(DayRecord(dayNumber: number, goal: goal))
+        save()
+    }
+
+    @discardableResult
+    func logPalm(on day: DayKey) -> Bool {
+        guard engine.canLog(on: day, today: today, days: days()) else { return false }
+        ensureDayRecord(for: day)
+        context.insert(PalmEntry(createdAt: now(), dayNumber: day.number))
+        save()
+        return true
+    }
+
+    /// Removes the most recent palm of `day`.
+    @discardableResult
+    func undoPalm(on day: DayKey) -> Bool {
+        guard engine.canUndo(on: day, today: today, days: days()) else { return false }
+        let number = day.number
+        var descriptor = FetchDescriptor<PalmEntry>(predicate: #Predicate { $0.dayNumber == number },
+                                                    sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+        descriptor.fetchLimit = 1
+        guard let latest = fetch(descriptor).first else { return false }
+        context.delete(latest)
+        save()
+        return true
+    }
+
+    func markShown(_ event: PetEvent) {
+        write(engine.markShown(event, profile: profile()))
+    }
+
+    // MARK: Private
+
+    private func profileRecord() -> PetProfileRecord {
+        if let existing = fetch(FetchDescriptor<PetProfileRecord>()).first { return existing }
+        let record = PetProfileRecord(name: String(localized: "Бобби"), createdDayNumber: today.number)
+        context.insert(record)
+        save()
+        return record
+    }
+
+    private func write(_ profile: ProfileState) {
+        let record = profileRecord()
+        record.highestStage = profile.highestStage.rawValue
+        record.shownEvents = profile.shownEvents.map(\.rawValue).sorted()
+        record.goalOverride = profile.goalOverride
+        save()
+    }
+
+    private func fetch<T>(_ descriptor: FetchDescriptor<T>) -> [T] {
+        (try? context.fetch(descriptor)) ?? []
+    }
+
+    private func save() {
+        try? context.save()
+    }
+}
