@@ -60,6 +60,8 @@ struct PalmPanel: View {
             .accessibilityIdentifier("addPalm")
         }
         .padding(14)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("panel")
         .background {
             // the shadow belongs to the card only, never to its text and icons
             RoundedRectangle(cornerRadius: 22)
@@ -72,15 +74,18 @@ struct PalmPanel: View {
         .animation(.easeInOut(duration: 0.2), value: model.undoVisible)
     }
 
-    /// One icon per palm of the goal, plus any palms logged over the goal.
+    /// One icon per palm of the goal, plus any palms logged over the goal. Icons are up to
+    /// 32 pt and shrink to fit (10 palms on a 375 pt phone), so the card never grows past the screen.
     private var palmsRow: some View {
         HStack(spacing: 4) {
             ForEach(0..<max(model.selectedGoal, model.selectedPalms), id: \.self) { index in
                 Image(index < model.selectedPalms ? "icon-palm-full" : "icon-palm-empty")
                     .resizable()
-                    .frame(width: 32, height: 32)
+                    .aspectRatio(1, contentMode: .fit)
+                    .frame(maxWidth: 32)
             }
         }
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(model.selectedPalms) из \(model.selectedGoal) ладоней")
         .onLongPressGesture {

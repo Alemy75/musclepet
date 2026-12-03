@@ -41,6 +41,22 @@ final class HomeUITests: XCTestCase {
         attach(app, "4-after-relaunch")
     }
 
+    func testTenPalmsFitOnScreen() {                         // final review #4
+        let app = XCUIApplication()
+        app.launchArguments = ["-resetData"]
+        app.launch()
+        let add = app.buttons["addPalm"]
+        XCTAssertTrue(add.waitForExistence(timeout: 15))
+        for _ in 0..<10 { add.tap() }
+        XCTAssertEqual(app.staticTexts["palmsCount"].label, "10 из 2 ладоней")
+        let screen = app.windows.firstMatch.frame
+        let panel = app.otherElements["panel"].frame
+        attach(app, "5-ten-palms")
+        // the card keeps its 14 pt side margins: the palm row must shrink, never push the card out
+        XCTAssertGreaterThanOrEqual(panel.minX, screen.minX + 13.5)
+        XCTAssertLessThanOrEqual(panel.maxX, screen.maxX - 13.5)
+    }
+
     private func attach(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
