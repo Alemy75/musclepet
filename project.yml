@@ -1,0 +1,40 @@
+name: MusclePet
+options:
+  bundleIdPrefix: app.musclepet
+  deploymentTarget: { iOS: "17.0" }
+  developmentLanguage: ru
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  MusclePetCore: { path: Packages/MusclePetCore }
+targets:
+  MusclePet:
+    type: application
+    platform: iOS
+    sources: [App/MusclePet]
+    dependencies: [{ package: MusclePetCore }]
+    info:
+      path: App/MusclePet/Info.plist
+      properties:
+        CFBundleDisplayName: MusclePet
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.musclepet.MusclePet
+        TARGETED_DEVICE_FAMILY: "1"
+  MusclePetTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [App/MusclePetTests]
+    dependencies: [{ target: MusclePet }]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  MusclePet:
+    build: { targets: { MusclePet: all, MusclePetTests: [test] } }
+    test: { targets: [MusclePetTests] }
